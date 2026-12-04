@@ -1,190 +1,190 @@
-# fasttyper
-[![](https://github.com/ickyicky/fasttyper/blob/main/doc/demo.gif?raw=true)](https://github.com/ickyicky/fasttyper)
+# FastTyper (fork)
 
-# About
+[![](doc/demo.gif)](https://github.com/ickyicky/fasttyper)
 
-_Fasttyper_ is minimalistic typing test based on user provided exercising text. It supports both reading from text files and stdin supporting wide range of usecases. The goal was to create it as simple as it can be, without any additional bloatware functionalities. That means that _Fasttyper_ doesn't come with build in test generator and you have to provide your own scripts generating tests. Some examples of such scripts are provided in [Usage section](#usage).
+A minimalistic terminal typing test — and an enhanced fork of [ickyicky/fasttyper](https://github.com/ickyicky/fasttyper) adding **timed tests**, **Monkeytype-compatible scoring** and **per-category highscores**.
 
-# Table of contents
+## Description
 
-  - [fasttyper](#fasttyper)
-  - [About](#about)
-  - [Installation](#installation)
-  - [Usage](#usage)
-  - [Running next test and stopping application](#running-next-test-and-stopping-application)
-  - [Configuring](#configuring)
-  - [Usage as module, piping stuff, custom scripts etc](#usage-as-module,-piping-stuff,-custom-scripts-etc)
-  - [When backspace does wierd shiet](#when-backspace-does-wierd-shiet)
-  - [Hiding cursor](#hiding-cursor)
-    - [Example scripts](#example-scripts)
+FastTyper runs typing exercises in your terminal: it shows text, tracks every keystroke, and prints a summary with your speed, accuracy and words. Words come from [Monkeytype's](https://github.com/Miodec/monkeytype) word lists (cached in `~/.cache/fasttyper/`), or from your own files and pipes.
 
-# Installation
+This fork keeps upstream's minimalism and extends it where it mattered to me:
 
-_Fasttyper_ is currently maintained on [PyPi](https://pypi.org/) Python Package Index. To install package simply use:
+- timed tests (`-t 30`) with a live countdown, not only word counts
+- scoring ported from Monkeytype's own implementation, so numbers are directly comparable with [monkeytype.com](https://monkeytype.com)
+- highscores saved per category (`-t 15 french` vs `-t 30 french` vs words tests…) with a `fasttyper -H` scoreboard
 
-`python3 -m pip install fasttyper`
+## Features
 
-# Usage
+- **Word tests** — `fasttyper 50 english_1k`, or just `fasttyper french` (language alone works)
+- **Timed tests** — `fasttyper -t 30 french`: live countdown, automatic stop, summary and stats export behave exactly like word tests
+- **Monkeytype scoring** — whole-word credit (one fault voids the word), correct prefix of an unfinished word counts in timed mode, raw rebuilt from word structure so `raw == wpm` at 100% accuracy
+- **Per-second burst peaks** — `peak` is the best 1-second window of the session (net and raw), like the highest point of Monkeytype's graph
+- **Honest word score** — the summary counts what you actually typed: `words: 23/25`
+- **Per-category highscores** — one record per mode/duration/language/modifier combination, displayed on the end screen and listable with `fasttyper -H`
+- **CSV stats export** — every finished test appends to `~/.cache/fasttyper/datafile.csv`
+- **Text modes** — type a file (`python3 -m fasttyper file.txt`) or pipe anything in (`shuf -n20 /usr/share/dict/words | python3 -m fasttyper`)
+- **Text shaping** — random capitalization, random punctuation, sentence mode
 
-With installation of fasttyper you should have new executable - `fasttyper`. It takes two optional positional arguments, amount of words and language (like in [Monkeytype's](https://github.com/Miodec/monkeytype): english, english_1k etc). Default amount of words is 25 and language is english. To run fasttyper simply call:
+## Prerequisites
+
+- Python >= 3.6 (tested on 3.13, macOS and Linux)
+- A terminal with curses support
+
+## Installation
+
+From the fork:
 
 ```bash
-fasttyper
+pip install git+https://github.com/FlavienSR/fasttyper.git
 ```
 
-from command line. There are some available options:
+Editable, for hacking on it:
 
-```
-usage: fasttyper [-h] [--config FILE] [--unclutter-backspace] [--no-cursor] [amount] [language]
-
-positional arguments:
-  amount                Amount of words
-  language              Language
-
-options:
-  -h, --help            show this help message and exit
-  --config FILE, -c FILE
-                        configuration file
-  --unclutter-backspace, -b
-                        unclutter backspace, when it raises ctrl+backspace instead
-  --no-cursor, -n       disable cursors
+```bash
+git clone https://github.com/FlavienSR/fasttyper
+pip install -e ./fasttyper
 ```
 
-I personally use alias:
+## Usage
+
+```bash
+fasttyper                    # 25 words, english
+fasttyper 50 english_1k      # 50 words, monkeytype's english_1k list
+fasttyper -t 30              # 30 seconds, english
+fasttyper -t 15 french       # 15 seconds, french
+fasttyper french             # language alone, default 25 words
+fasttyper -H                 # highscores table, no test
+```
+
+Options:
 
 ```
-alias ff='fasttyper -n`
+-t, --time SECONDS             time limit, overrides the word amount
+-rc, --random-capitalization   percent of randomly capitalized words
+-rp, --random-punctuation      percent of words with appended punctuation
+-sm, --sentence-mode           uppercase after sentence endings
+--punctuation CHARS            punctuation pool for -rp
+--sentence-ending CHARS        characters that end a sentence for -sm
+-c, --config FILE              config file (default ~/.config/fasttyper/config.json)
+-b, --unclutter-backspace      swap backspace / ctrl+backspace handling
+-n, --no-cursor                hide the cursor
+-H, --highscores               print the highscores table and exit
 ```
 
-because i don't like having cursor and i am too lazy to type fasttyper so i just type ff :)
+Keys:
 
-# Running next test and stopping application
+| Key | Action |
+| --- | ------ |
+| `Tab` | abandon the test, start a new one |
+| `Ctrl+C` | exit fasttyper |
+| `Backspace` | delete a character |
+| `Ctrl+Backspace` | delete the whole word (use `-b` if your terminal swaps them) |
 
-To abandon test and start brand new one, press TAB.
+Module mode (no word generator, text you provide):
 
-To kill application (exit) press CTRL+C.
+```bash
+python3 -m fasttyper text.txt
+fortune | python3 -m fasttyper
+```
 
-# Configuring
+## Scoring
 
-Default configuration:
+The scoring is a port of Monkeytype's implementation (`calculateWpmAndRaw` and `countChars`), applied to both words and timed modes:
 
-```python
+- **wpm** — a completed word is credited `len(word)` characters only if it is exactly correct, plus the space **between** correct words (never the one after the last word). A word with any fault counts zero. The word being typed when the timer ends credits its correct prefix as long as it contains no fault. `wpm = (word chars + spaces) / 5 / minutes`.
+- **raw** — rebuilt from the typed word structure (typed lengths, spaces between completed words, extras), exactly like Monkeytype's `countChars`. Consequence: at 100% accuracy, `raw == wpm`.
+- **accuracy** — keystroke-based: corrected mistakes still count against it, like on monkeytype.com.
+- **peak** — best 1-second burst of the session, in net and raw flavors (`chars in the second × 12`).
+
+## Highscores
+
+Every finished test is compared to the record of its **category** — the key combines mode, duration or word amount, language and active modifiers:
+
+```
+time 15 french
+time 30 french
+words 25 english
+time 30 english sentence_mode=True
+```
+
+Records live in `~/.cache/fasttyper/highscores.json` (path configurable via `highscores_datafile`), the beaten record is announced on the end screen (`pb: new highscore! 94.0 wpm (old 93.8)`), and `fasttyper -H` prints the full table:
+
+```
+category             wpm     acc     raw  date
+-----------------------------------------------------
+time 15 french     110.6   100.0   111.4  2026-11-27T15:52
+words 25 french    102.6    94.9   125.0  2026-11-27T16:03
+```
+
+## Configuration
+
+FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional — pass another file with `-c`). Available keys and defaults:
+
+| Key | Default | Description |
+| --- | ------- | ----------- |
+| `amount` | `25` | default word count |
+| `time` | `null` | default time limit in seconds (equivalent to `-t`) |
+| `language` | `"english"` | default word list |
+| `highscores_datafile` | `"~/.cache/fasttyper/highscores.json"` | highscores storage |
+| `summary_datafile` | `"~/.cache/fasttyper/datafile.csv"` | CSV stats export |
+| `stats_template` | `"wpm: {stats.wpm:0.2f}, time: {stats.total_seconds:0.2f}s"` | in-test stats line (timed tests switch to a countdown unless you set this key) |
+| `user_input_valid_color` | `3` | terminal color of valid input |
+| `user_input_invalid_color` | `2` | terminal color of invalid input |
+| `reference_text_color` | `9` | terminal color of the text to type |
+| `stats_color` | `5` | terminal color of the in-test stats line |
+| `stats_position` | `"top"` | `top` or bottom border for the stats line |
+| `top_margin_percentage` | `40` | vertical position of the text box |
+| `left_margin_percentage` | `35` | horizontal margins of the text box |
+| `min_width` | `80` | minimum text box width |
+| `lines_on_screen` | `3` | text lines displayed |
+| `border` | `1` | draw the in-test border |
+| `logo` / `logo_color` | `" ~ FastTyper ~ "` / `8` | summary header |
+| `summary_template` | see below | end-screen lines (add `pb: {pb_text}` to show the highscore line) |
+| `summary_lines` | `5` | end-screen box height |
+| `summary_centered` | `true` | center the summary lines |
+| `summary_color` / `summary_border` | `9` / `0` | summary style |
+| `resume_text` / `resume_text_color` | `" press <Tab> to continue, <Ctrl>C to exit "` / `9` | hint on the summary border |
+| `random_capitalization` | `0` | percent of capitalized words |
+| `random_punctuation` | `0` | percent of words with punctuation |
+| `punctuation` | `",.?!;:"` | punctuation pool |
+| `sentence_mode` | `false` | uppercase after sentence endings |
+| `sentence_ending` | `".?!"` | sentence-ending characters |
+| `no_cursor` | `false` | hide the cursor |
+| `unclutter_backspace` | `false` | swap backspace handling |
+
+Example — timed tests in French by default:
+
+```json
 {
-    "user_input_valid_color": 3,
-    "user_input_invalid_color": 2,
-    "reference_text_color": 9,
-    "stats_template": "wpm: {stats.wpm:0.2f}, time: {stats.total_seconds:0.2f}s",
-    "stats_color": 5,
-    "stats_position": "top",
-    "summary_datafile": "~/.cache/fasttyper/datafile.csv",
-    "top_margin_percentage": 40,
-    "left_margin_percentage": 35,
-    "min_width": 80,
-    "lines_on_screen": 3,
-    "border": 1,
-    "logo": " ~ FastTyper ~ ",
-    "logo_color": 8,
-    "resume_text": " press <Tab> to continue, <Ctrl>C to exit ",
-    "resume_text_color": 9,
-    "summary_template": (
-        "wpm: {wpm:5.1f}   |   peak: {peak_wpm:5.1f}",
-        "raw: {raw_wpm:5.1f}   |   peak: {peak_raw_wpm:5.1f}",
-        "acc: {accuracy:5.1f}%  |   words: {correct_words}/{total_words}",
-        "time: {total_seconds:5.1f}s ",
-    ),
-    "summary_centered": True,
-    "summary_color": 9,
-    "summary_lines": 4,
-    "summary_border": 0,
-    "random_capitalization": 0,
-    "random_punctuation": 0,
-    "sentence_mode": False,
-    "punctuation": ",.?!;:",
-    "sentence_ending": ".?!",
-    "amount": 25,
-    "language": "english",
-    "no_cursor": False,
-    "unclutter_backspace": False,
+  "time": 30,
+  "language": "french",
+  "no_cursor": true
 }
 ```
 
-Fasttyper by default looks for config file in: `$HOME/.config/fasttyper/config.json`. You can provide different location for config file with `--config` argument, for example: `--config=~/.fasttyper.json`. Config has to be a json dict. Available keys:
+## Data
 
-- **user_input_valid_color** - integer, terminal color for valid text, by default it is 3
-- **user_input_invalid_color** - integer, terminal color for invalid text, by default it is 2
-- **reference_text_color** - integer, terminal color for reference text, by default it is 8
-- **stats_color** - integer, terminal color for stats text, by default it is 5
-- **summary_datafile** - datafile storing all stats, by default it is ~/.cache/fasttyper/datafile.csv
-- **top_margin_percentage** - integer, percentage of screen used for top margin, by default 30
-- **left_margin_percentage** - integer, percentage of screen used for left (and right) margin, by default 10
-- **lines_on_screen** - integer, number of lines to display on screen, by default 3
+- `~/.cache/fasttyper/datafile.csv` — one row per finished test: `total_seconds`, `correct_chars`, `incorrect_chars`, `wpm`, `raw_wpm`, `accuracy`, `peak_*`, `mode` (`time` / `words` / `text`), `language`, `words`, timestamps
+- `~/.cache/fasttyper/highscores.json` — one entry per category: `wpm`, `acc`, `raw_wpm`, `date`
+- `~/.cache/fasttyper/<language>` — cached Monkeytype word lists
 
-Also there are keys that override fault parameters for CLI args, like: amount and language will override Your default settings for runner, same goes for punctuation, sentence_mode etc.
+## Development
 
-Example config file with all default values in available [here](https://github.com/ickyicky/fasttyper/blob/main/doc/example_config.json).
-
-Other example config files:
-
-```json
-{"top_margin_percentage": 40, "left_margin_percentage": 25}
+```bash
+git clone https://github.com/FlavienSR/fasttyper
+pip install -e ./fasttyper
+python3 -m fasttyper --help
 ```
 
-```json
-{"user_input_valid_color": 5}
-```
+The package is a handful of small modules: `runner.py` (CLI + text generation), `buffer.py` (typing state, scoring), `stats.py` (metrics, bursts, CSV), `application.py` (lifecycle, highscore update), `interface.py` / `components.py` (curses rendering), `highscores.py` (categories, storage, rendering).
 
-# Usage as module, piping stuff, custom scripts etc
+## Contributing
 
-_Fasttyper_ is ran as an python module, so to execute it simply type:
+Issues and PRs are welcome on [FlavienSR/fasttyper](https://github.com/FlavienSR/fasttyper). For changes that belong upstream, this fork keeps the fork network intact — open your PR against [ickyicky/fasttyper](https://github.com/ickyicky/fasttyper) from here.
 
-`python3 -m fasttyper`
+## Credits & License
 
-from cloned github repository, if you didn't [install](#installation) package from TestPyPi. 
+Original [fasttyper](https://github.com/ickyicky/fasttyper) by [Piotr Domanski](https://github.com/ickyicky) — all the base architecture and the demo above are his. Word lists come from [Monkeytype](https://github.com/Miodec/monkeytype). Score algorithms ported from Monkeytype's source.
 
-_Fasttyper_ can open text files, which path should be provided as first and only argument to the module execution, for example:
-
-`python3 -m fasttyper example_text.txt`
-
-Program also allows user to pipe text into it. Keep in mind, it only supports spaces and new line characters, so you won't be able to table tabs. For example, you can run _Fasttyper_ on fortune generated quote changing tabulators to spaces with sed:
-
-`furtune | python3 -m fasttyper`
-
-or if you want to randomize words from given file with shuf on for example all dictionaries in system:
-
-`shuf -n5 /usr/share/dict/* | python -m fasttyper`
-
-You can use another similar projects set of words as well, for example to create test with 20 random words from [Monkeytype's](https://github.com/Miodec/monkeytype) english 100 dictionary use:
-
-`curl -s https://raw.githubusercontent.com/monkeytypegame/monkeytype/master/frontend/static/languages/english.json | python3 -c "import sys, json; print('\n'.join(json.load(sys.stdin)['words']))" | shuf -n20 | python3 -m fasttyper`
-
-To exit you can either finish test, use `KeyboardInterrupt` (CTRL+C) or tap **tab**. After you finish test, there will be summary printed, use enter to exit from it.
-
-# When backspace does wierd shiet
-
-Some terminal emulators send different values for key presses of backspace and ctrl+backspace. To fix it, simply add `b` flag like that: `python3 -m fasttyper -b`.
-
-# Hiding cursor
-
-To hide the cursor, simply add `n` flag like that: `python3 -m fasttyper -n`.
-
-## Example scripts
-
-```sh
-function ff() {
-	mkdir -p ~/.cache/fasttyper
-	local amount="${1:-50}"
-	local language="${2:-english}"
-	local sfile=~/.cache/fasttyper/$language
-	local source_path=https://raw.githubusercontent.com/Miodec/monkeytype/master/static/languages/$language.json
-	[[ ! -f $sfile ]] && curl -s $source_path | python3 -c "import sys, json; print('\n'.join(json.load(sys.stdin)['words']))" > $sfile
-	while true
-	do
-		shuf -n $amount $sfile | python3 -m fasttyper || break
-	done
-}
-```
-`ff 50 english_1k`
-
-This shell function shuffles N words from cached word list, and if given word list doesn't exist it download's it. It runs in loop, but does exit from it if you exit fasttyper with CTRL+C.
-
-The above script is available for download from doc folder.
+Licensed under the [GNU GPL v3](LICENSE), like the original project.

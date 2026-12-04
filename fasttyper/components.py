@@ -1,5 +1,7 @@
 import curses
 
+from .highscores import highscore_text
+
 
 class WindowComponent:
     """
@@ -375,6 +377,7 @@ class Summary(BorderedBox):
 
     def paint_stats(self, application):
         record = application.buffer.stats.produce_record(for_csv=True)
+        record["pb_text"] = highscore_text(application.highscore)
         lines = [l.format_map(record) for l in self.template]
         max_l = max((len(l) for l in lines))
 
@@ -384,7 +387,12 @@ class Summary(BorderedBox):
         for i, text in enumerate(lines):
             offset = 0
             if self.centered:
-                offset = self.width // 2 - len(text.split("|")[0]) - 1
+                if "|" in text:
+                    offset = self.width // 2 - len(text.split("|")[0]) - 1
+                else:
+                    offset = (self.width - len(text)) // 2
+            if offset < 0 or offset + len(text) > self.width:
+                continue
             self.paint_text(i, offset, text, self.color)
 
     def paint(self, screen, application):

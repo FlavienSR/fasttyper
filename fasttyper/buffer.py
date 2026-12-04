@@ -125,6 +125,53 @@ class Buffer:
         return word
 
     @property
+    def raw_chars(self):
+        total = 0
+
+        for i in range(min(self.current_word, self.total_words)):
+            word = self.user_words[i] if i < len(self.user_words) else ""
+            if word == "":
+                continue
+            total += len(word)
+            if i < self.current_word - 1:
+                total += 1
+
+        if self.current_word < self.total_words:
+            word = (
+                self.user_words[self.current_word]
+                if self.current_word < len(self.user_words)
+                else ""
+            )
+            total += len(word)
+
+        return total
+
+    @property
+    def wpm_chars(self):
+        correct = 0
+        spaces = 0
+
+        for i in range(min(self.current_word, self.total_words)):
+            word = self.user_words[i] if i < len(self.user_words) else ""
+            if word == self.reference_words[i]:
+                correct += len(word)
+                if i < self.current_word - 1:
+                    spaces += 1
+
+        if self.current_word < self.total_words:
+            word = (
+                self.user_words[self.current_word]
+                if self.current_word < len(self.user_words)
+                else ""
+            )
+            reference = self.reference_words[self.current_word]
+            n = min(len(word), len(reference))
+            if word[:n] == reference[:n]:
+                correct += n
+
+        return correct + spaces
+
+    @property
     def correct_words(self):
         count = 0
 
@@ -148,4 +195,4 @@ class Buffer:
             if w != self.reference_words[i]:
                 count += 1
 
-        return count + len(self.reference_words) - len(self.user_words)
+        return count

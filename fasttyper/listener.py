@@ -23,8 +23,9 @@ class Action(enum.Enum):
 
 
 class Listener:
-    def __init__(self, backspace_debug=False):
+    def __init__(self, backspace_debug=False, blocking=True):
         self.backspace_debug = backspace_debug
+        self.blocking = blocking
 
         if os.environ.get("TERM", "") in TERMINALS_WITH_NORMAL_SPACE:
             self.backspace_debug = not self.backspace_debug
@@ -73,5 +74,9 @@ class Listener:
         try:
             key = screen.get_wch()
             return self.handle_key(key)
-        except (KeyboardInterrupt, curses.error):
+        except KeyboardInterrupt:
             raise StoppingSignal()
+        except curses.error:
+            if self.blocking:
+                raise StoppingSignal()
+            return Action.invalid, None

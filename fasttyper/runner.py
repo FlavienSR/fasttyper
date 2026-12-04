@@ -1,4 +1,5 @@
 from .cli import initialize, get_parser, RuntimeConfig, get_config, ValueFromConfig
+from .highscores import load_highscores, render_highscores
 from random import choice, random
 import os
 import requests
@@ -69,9 +70,9 @@ def runner():
 
     parser.add_argument(
         "amount",
-        type=int,
+        type=str,
         default=ValueFromConfig("amount"),
-        help="Amount of words",
+        help="Amount of words or language name",
         nargs="?",
     )
     parser.add_argument(
@@ -80,6 +81,20 @@ def runner():
         default=ValueFromConfig("language"),
         help="Language",
         nargs="?",
+    )
+    parser.add_argument(
+        "-t",
+        "--time",
+        type=float,
+        default=ValueFromConfig("time"),
+        help="Time limit of the test in seconds, overrides amount of words",
+        action="store",
+    )
+    parser.add_argument(
+        "-H",
+        "--highscores",
+        action="store_true",
+        help="Show highscores and exit",
     )
     parser.add_argument(
         "-rc",
@@ -122,6 +137,10 @@ def runner():
     args = parser.parse_args()
     config = get_config(args.config)
 
+    if args.highscores:
+        print(render_highscores(load_highscores(config.get("highscores_datafile"))))
+        return 0
+
     random_punctuation = (
         args.random_punctuation(config)
         if callable(args.random_punctuation)
@@ -147,8 +166,33 @@ def runner():
     )
     amount = args.amount(config) if callable(args.amount) else args.amount
     language = args.language(config) if callable(args.language) else args.language
+    language_given = not callable(args.language)
+
+    if amount is not None and not isinstance(amount, int):
+        if str(amount).lstrip("-").isdigit():
+            amount = int(amount)
+        elif not language_given:
+            language = amount
+            amount = None
+        else:
+            parser.error(f"argument amount: invalid int value: '{amount}'")
+
+    if amount is None:
+        amount = config.get("amount")
+
+    time_limit = args.time(config) if callable(args.time) else args.time
 
     words = get_words(language)
+
+    timed = time_limit is not None and time_limit > 0
+
+    if timed:
+        config.configmap["time"] = time_limit
+        config.configmap.setdefault(
+            "stats_template",
+            "wpm: {stats.wpm:0.2f}, time left: {stats.remaining_seconds:0.0f}s",
+        )
+        amount = max(25, int(time_limit * 6))
 
     while True:
         rbuffer = generate_text(
@@ -166,8 +210,13 @@ def runner():
             args.unclutter_backspace,
             args.no_cursor,
             RuntimeConfig(
-                mode=RuntimeConfig.WORDS, words=args.amount, language=args.language
+                mode=RuntimeConfig.TIME if timed else RuntimeConfig.WORDS,
+                words=None if timed else amount,
+                language=language,
+                time=time_limit if timed else None,
             ),
+            tick=200 if timed else None,
+            blocking=not timed,
         )
 
 

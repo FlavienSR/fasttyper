@@ -1,6 +1,8 @@
 import sys
 import readchar
 
+from .highscores import update_highscore
+
 
 class Application:
     def __init__(self, listener, buffer, config):
@@ -8,6 +10,12 @@ class Application:
         self.buffer = buffer
         self.config = config
         self.silent_exit = False
+        self.time_limit = config.get("time")
+        self.highscore = None
+
+    @property
+    def timed(self):
+        return self.time_limit is not None
 
     @property
     def finished(self):
@@ -17,7 +25,13 @@ class Application:
         pass
 
     def running(self):
-        return self.buffer.stats.running()
+        stats = self.buffer.stats
+        if not stats.running():
+            return False
+        if self.timed and stats.started and stats.total_seconds >= self.time_limit:
+            stats.signal_stop(finished=True)
+            return False
+        return True
 
     def action(self, screen):
         try:
@@ -35,6 +49,7 @@ class Application:
     def summarize(self):
         if self.finished:
             self.buffer.stats.export_to_datafile(self.config.get("summary_datafile"))
+            self.highscore = update_highscore(self.config, self.buffer.stats)
             return True
         return False
 

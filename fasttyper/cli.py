@@ -17,11 +17,13 @@ import json
 class RuntimeConfig:
     WORDS = "words"
     TEXT = "text"
+    TIME = "time"
 
-    def __init__(self, words=None, language=None, mode=None):
+    def __init__(self, words=None, language=None, mode=None, time=None):
         self.words = words
         self.language = language
         self.mode = mode
+        self.time = time
 
 
 def get_config(config_path):
@@ -35,7 +37,15 @@ def get_config(config_path):
     return config
 
 
-def initialize(config, rbuffer, backspace_debug, no_cursor, runtime_config):
+def initialize(
+    config,
+    rbuffer,
+    backspace_debug,
+    no_cursor,
+    runtime_config,
+    tick=None,
+    blocking=True,
+):
     if isinstance(config, str):
         config = get_config(config)
 
@@ -50,7 +60,7 @@ def initialize(config, rbuffer, backspace_debug, no_cursor, runtime_config):
 
     buffer = Buffer(rbuffer, text_box, stats)
 
-    listener = Listener(backspace_debug)
+    listener = Listener(backspace_debug, blocking=blocking)
     application = Application(listener, buffer, config)
 
     interface = Interface(
@@ -62,6 +72,7 @@ def initialize(config, rbuffer, backspace_debug, no_cursor, runtime_config):
             summary,
         ],
         no_cursor,
+        tick,
     )
     wrapper(interface)
 

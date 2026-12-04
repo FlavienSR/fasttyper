@@ -18,7 +18,7 @@ class Stats:
         self.buffer = None
         self.finished = False
 
-        self.snaps = []
+        self.progress = []
 
     def set_buffer(self, buffer):
         self.buffer = buffer
@@ -33,20 +33,38 @@ class Stats:
     def signal_valid(self):
         self.signal_running()
         self.correct_chars += 1
-        self.take_snap()
+        self.record_progress()
 
     def signal_invalid(self):
         self.signal_running()
         self.incorrect_chars += 1
-        self.take_snap()
+        self.record_progress()
 
     def signal_stop(self, finished=False):
         self.stop_dtime = datetime.now()
         self.finished = finished
-        self.take_snap()
+        self.record_progress()
 
-    def take_snap(self):
-        self.snaps.append(self.produce_record())
+    def record_progress(self):
+        self.progress.append(
+            (self.total_seconds, self.buffer.wpm_chars, self.buffer.raw_chars)
+        )
+
+    def _burst_chars(self, index):
+        bursts = {}
+        bucket = 0
+        base_net, base_raw = 0, 0
+        previous = (0, 0)
+
+        for seconds, net, raw in self.progress:
+            current_bucket = int(seconds)
+            if current_bucket != bucket:
+                bucket = current_bucket
+                base_net, base_raw = previous
+            previous = (net, raw)
+            bursts[current_bucket] = (net - base_net, raw - base_raw)
+
+        return max([bursts[b][index] for b in bursts] + [0])
 
     @property
     def correct_words(self):
@@ -67,6 +85,17 @@ class Stats:
         return self.total_seconds / 60
 
     @property
+    def started(self):
+        return self.start_dtime is not None
+
+    @property
+    def remaining_seconds(self):
+        time_limit = self.runtime_config.time
+        if time_limit is None:
+            return None
+        return max(time_limit - self.total_seconds, 0)
+
+    @property
     def total_words(self):
         return self.incorrect_words + self.correct_words
 
@@ -80,7 +109,7 @@ class Stats:
 
     @property
     def cpm(self):
-        return self.correct_chars / self.total_minutes
+        return self.buffer.wpm_chars / self.total_minutes
 
     @property
     def raw_wpm(self):
@@ -88,15 +117,15 @@ class Stats:
 
     @property
     def raw_cpm(self):
-        return self.total_chars / self.total_minutes
+        return self.buffer.raw_chars / self.total_minutes
 
     @property
     def peak_raw_cpm(self):
-        return max([s["raw_cpm"] for s in self.snaps] + [0.0])
+        return self._burst_chars(1) * 60
 
     @property
     def peak_cpm(self):
-        return max([s["raw_cpm"] for s in self.snaps] + [0.0])
+        return self._burst_chars(0) * 60
 
     @property
     def peak_raw_wpm(self):

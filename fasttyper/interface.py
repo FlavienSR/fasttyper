@@ -3,11 +3,14 @@ from .application import StoppingSignal
 
 
 class Interface:
-    def __init__(self, application, components, summary_components, no_cursor=False):
+    def __init__(
+        self, application, components, summary_components, no_cursor=False, tick=None
+    ):
         self.application = application
         self.components = components
         self.summary_components = summary_components
         self.no_cursor = no_cursor
+        self.tick = tick
         self.colors = True
         self.max_color = None
 
@@ -63,6 +66,9 @@ class Interface:
             curses.curs_set(0)
         else:
             curses.curs_set(1)
+
+        if self.tick is not None:
+            screen.timeout(self.tick)
 
         while self.application.running():
             self.update(screen)

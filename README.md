@@ -32,7 +32,7 @@ This fork keeps upstream's minimalism and extends it where it mattered to me:
 
 ## Prerequisites
 
-- Python >= 3.6 (tested on 3.13, macOS and Linux)
+- Python >= 3.8 (tested from 3.8 up to 3.15 — macOS and Linux)
 - A terminal with curses support
 
 ## Installation

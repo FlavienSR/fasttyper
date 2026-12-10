@@ -138,12 +138,12 @@ session: 5 tests in 2m 40s | avg wpm 91.2 | best 110.6 (time 15 french)
 
 ## Configuration
 
-FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional — pass another file with `-c`). Available keys and defaults:
+FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional — pass another file with `-c`). Priority is always: **explicit CLI argument > config file > defaults** — so `fasttyper 10` runs a 10-word test even when `time` is set in the config, and `fasttyper -t 60` overrides a config duration. Available keys and defaults:
 
 | Key | Default | Description |
 | --- | ------- | ----------- |
 | `amount` | `25` | default word count |
-| `time` | `null` | default time limit in seconds (equivalent to `-t`) |
+| `time` | `null` | default time limit in seconds — a word count on the command line takes precedence, `-t` overrides it |
 | `language` | `"english"` | default word list |
 | `highscores_datafile` | `"~/.cache/fasttyper/highscores.json"` | highscores storage |
 | `summary_datafile` | `"~/.cache/fasttyper/datafile.csv"` | CSV stats export |

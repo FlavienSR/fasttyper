@@ -89,7 +89,7 @@ def runner():
         "--time",
         type=float,
         default=ValueFromConfig("time"),
-        help="Time limit of the test in seconds, overrides amount of words",
+        help="Time limit of the test in seconds; a word count on the command line takes precedence over the config time",
         action="store",
     )
     parser.add_argument(
@@ -226,6 +226,7 @@ def runner():
     amount = args.amount(config) if callable(args.amount) else args.amount
     language = args.language(config) if callable(args.language) else args.language
     language_given = not callable(args.language)
+    amount_given = not callable(args.amount)
 
     if amount is not None and not isinstance(amount, int):
         if str(amount).lstrip("-").isdigit():
@@ -233,6 +234,7 @@ def runner():
         elif not language_given:
             language = amount
             amount = None
+            amount_given = False
         else:
             parser.error(f"argument amount: invalid int value: '{amount}'")
 
@@ -240,10 +242,13 @@ def runner():
         amount = config.get("amount")
 
     time_limit = args.time(config) if callable(args.time) else args.time
+    time_given = not callable(args.time)
 
     words = get_words(language)
 
     timed = time_limit is not None and time_limit > 0
+    if amount_given and not time_given:
+        timed = False
 
     if timed:
         config.configmap["time"] = time_limit

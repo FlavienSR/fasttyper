@@ -146,7 +146,7 @@ class Stats:
         time_limit = self.runtime_config.time
         if time_limit is None:
             return None
-        return max(time_limit - self.total_seconds, 0)
+        return max(time_limit - self.elapsed_seconds, 0)
 
     @property
     def pb_short(self):

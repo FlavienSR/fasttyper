@@ -1,5 +1,6 @@
 from .cli import initialize, get_parser, RuntimeConfig, get_config, ValueFromConfig
 from .highscores import load_highscores, render_highscores
+from .report import render_session, render_stats
 from random import choice, random
 import os
 import requests
@@ -93,8 +94,17 @@ def runner():
     parser.add_argument(
         "-H",
         "--highscores",
+        nargs="?",
+        const=True,
+        default=None,
+        metavar="FILTER",
+        help="Show highscores, optionally filtered by a substring, and exit",
+    )
+    parser.add_argument(
+        "-s",
+        "--stats",
         action="store_true",
-        help="Show highscores and exit",
+        help="Show overall typing stats and activity heatmap, then exit",
     )
     parser.add_argument(
         "-rc",
@@ -138,7 +148,19 @@ def runner():
     config = get_config(args.config)
 
     if args.highscores:
-        print(render_highscores(load_highscores(config.get("highscores_datafile"))))
+        highscores = load_highscores(config.get("highscores_datafile"))
+        if args.highscores is not True:
+            needle = args.highscores.lower()
+            highscores = {
+                key: entry
+                for key, entry in highscores.items()
+                if needle in key.lower()
+            }
+        print(render_highscores(highscores))
+        return 0
+
+    if args.stats:
+        print(render_stats(config.get("summary_datafile")))
         return 0
 
     random_punctuation = (
@@ -190,34 +212,43 @@ def runner():
         config.configmap["time"] = time_limit
         config.configmap.setdefault(
             "stats_template",
-            "wpm: {stats.wpm:0.2f}, time left: {stats.remaining_seconds:0.0f}s",
+            "wpm: {stats.wpm:0.2f}, time left: {stats.remaining_seconds:0.0f}s, {stats.pb_short}",
         )
         amount = max(25, int(time_limit * 6))
 
-    while True:
-        rbuffer = generate_text(
-            words,
-            amount,
-            random_capitalization,
-            random_punctuation,
-            sentence_mode,
-            punctuation,
-            sentence_ending,
-        )
-        initialize(
-            config,
-            rbuffer,
-            args.unclutter_backspace,
-            args.no_cursor,
-            RuntimeConfig(
-                mode=RuntimeConfig.TIME if timed else RuntimeConfig.WORDS,
-                words=None if timed else amount,
-                language=language,
-                time=time_limit if timed else None,
-            ),
-            tick=200 if timed else None,
-            blocking=not timed,
-        )
+    session_records = []
+
+    try:
+        while True:
+            rbuffer = generate_text(
+                words,
+                amount,
+                random_capitalization,
+                random_punctuation,
+                sentence_mode,
+                punctuation,
+                sentence_ending,
+            )
+            initialize(
+                config,
+                rbuffer,
+                args.unclutter_backspace,
+                args.no_cursor,
+                RuntimeConfig(
+                    mode=RuntimeConfig.TIME if timed else RuntimeConfig.WORDS,
+                    words=None if timed else amount,
+                    language=language,
+                    time=time_limit if timed else None,
+                ),
+                tick=200 if timed else None,
+                blocking=not timed,
+                session_records=session_records,
+            )
+    except SystemExit:
+        session_summary = render_session(session_records)
+        if session_summary:
+            print(session_summary)
+        raise
 
 
 if __name__ == "__main__":

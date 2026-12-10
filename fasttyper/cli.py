@@ -45,6 +45,7 @@ def initialize(
     runtime_config,
     tick=None,
     blocking=True,
+    session_records=None,
 ):
     if isinstance(config, str):
         config = get_config(config)
@@ -61,7 +62,9 @@ def initialize(
     buffer = Buffer(rbuffer, text_box, stats)
 
     listener = Listener(backspace_debug, blocking=blocking)
-    application = Application(listener, buffer, config)
+    application = Application(
+        listener, buffer, config, session_records=session_records
+    )
 
     interface = Interface(
         application,

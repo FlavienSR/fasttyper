@@ -20,8 +20,12 @@ This fork keeps upstream's minimalism and extends it where it mattered to me:
 - **Timed tests** — `fasttyper -t 30 french`: live countdown, automatic stop, summary and stats export behave exactly like word tests
 - **Monkeytype scoring** — whole-word credit (one fault voids the word), correct prefix of an unfinished word counts in timed mode, raw rebuilt from word structure so `raw == wpm` at 100% accuracy
 - **Per-second burst peaks** — `peak` is the best 1-second window of the session (net and raw), like the highest point of Monkeytype's graph
+- **Consistency, graph, worst words** — Monkeytype's consistency stat, an ASCII sparkline of your wpm per second, and the slowest words of the test on the end screen
+- **Live PB pacing** — your category record is shown in the stats line while you type
+- **Session summary** — chain tests with `Tab`, and on exit get the session totals (tests, time, average, best)
+- **Activity heatmap** — `fasttyper -s` shows a GitHub-style year grid of your typing activity plus lifetime stats
 - **Honest word score** — the summary counts what you actually typed: `words: 23/25`
-- **Per-category highscores** — one record per mode/duration/language/modifier combination, displayed on the end screen and listable with `fasttyper -H`
+- **Per-category highscores** — one record per mode/duration/language/modifier combination, displayed on the end screen and listable (and filterable) with `fasttyper -H`
 - **CSV stats export** — every finished test appends to `~/.cache/fasttyper/datafile.csv`
 - **Text modes** — type a file (`python3 -m fasttyper file.txt`) or pipe anything in (`shuf -n20 /usr/share/dict/words | python3 -m fasttyper`)
 - **Text shaping** — random capitalization, random punctuation, sentence mode
@@ -55,6 +59,8 @@ fasttyper -t 30              # 30 seconds, english
 fasttyper -t 15 french       # 15 seconds, french
 fasttyper french             # language alone, default 25 words
 fasttyper -H                 # highscores table, no test
+fasttyper -H french          # only categories matching "french"
+fasttyper -s                 # lifetime stats + activity heatmap, no test
 ```
 
 Options:
@@ -69,7 +75,8 @@ Options:
 -c, --config FILE              config file (default ~/.config/fasttyper/config.json)
 -b, --unclutter-backspace      swap backspace / ctrl+backspace handling
 -n, --no-cursor                hide the cursor
--H, --highscores               print the highscores table and exit
+-H, --highscores [FILTER]      print the highscores table (optionally filtered) and exit
+-s, --stats                    print lifetime stats with an activity heatmap and exit
 ```
 
 Keys:
@@ -96,6 +103,8 @@ The scoring is a port of Monkeytype's implementation (`calculateWpmAndRaw` and `
 - **raw** — rebuilt from the typed word structure (typed lengths, spaces between completed words, extras), exactly like Monkeytype's `countChars`. Consequence: at 100% accuracy, `raw == wpm`.
 - **accuracy** — keystroke-based: corrected mistakes still count against it, like on monkeytype.com.
 - **peak** — best 1-second burst of the session, in net and raw flavors (`chars in the second × 12`).
+- **consistency** — 100 minus the coefficient of variation of your per-second raw wpm: 100% means metronome-steady, low values mean stop-and-go typing.
+- **worst words** — the slowest completed words of the test, with a `✗` marker on the ones you never got right (`worst: leave✗ 0.5s, some 0.4s`).
 
 ## Highscores
 
@@ -108,13 +117,19 @@ words 25 english
 time 30 english sentence_mode=True
 ```
 
-Records live in `~/.cache/fasttyper/highscores.json` (path configurable via `highscores_datafile`), the beaten record is announced on the end screen (`pb: new highscore! 94.0 wpm (old 93.8)`), and `fasttyper -H` prints the full table:
+Records live in `~/.cache/fasttyper/highscores.json` (path configurable via `highscores_datafile`), the record is shown **live in the stats line while you type** (`pb: 94.0`), the beaten record is announced on the end screen (`pb: new highscore! 94.0 wpm (old 93.8)`), and `fasttyper -H` prints the full table (`fasttyper -H french` filters it):
 
 ```
 category             wpm     acc     raw  date
 -----------------------------------------------------
 time 15 french     110.6   100.0   111.4  2026-11-27T15:52
 words 25 french    102.6    94.9   125.0  2026-11-27T16:03
+```
+
+When you exit after a run of tests, a session line wraps it up:
+
+```
+session: 5 tests in 2m 40s | avg wpm 91.2 | best 110.6 (time 15 french)
 ```
 
 ## Configuration
@@ -128,7 +143,7 @@ FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional 
 | `language` | `"english"` | default word list |
 | `highscores_datafile` | `"~/.cache/fasttyper/highscores.json"` | highscores storage |
 | `summary_datafile` | `"~/.cache/fasttyper/datafile.csv"` | CSV stats export |
-| `stats_template` | `"wpm: {stats.wpm:0.2f}, time: {stats.total_seconds:0.2f}s"` | in-test stats line (timed tests switch to a countdown unless you set this key) |
+| `stats_template` | `"wpm: {stats.wpm:0.2f}, time: {stats.total_seconds:0.2f}s"` | in-test stats line (timed tests switch to a countdown with your PB unless you set this key) |
 | `user_input_valid_color` | `3` | terminal color of valid input |
 | `user_input_invalid_color` | `2` | terminal color of invalid input |
 | `reference_text_color` | `9` | terminal color of the text to type |
@@ -165,7 +180,7 @@ Example — timed tests in French by default:
 
 ## Data
 
-- `~/.cache/fasttyper/datafile.csv` — one row per finished test: `total_seconds`, `correct_chars`, `incorrect_chars`, `wpm`, `raw_wpm`, `accuracy`, `peak_*`, `mode` (`time` / `words` / `text`), `language`, `words`, timestamps
+- `~/.cache/fasttyper/datafile.csv` — one row per finished test: `total_seconds`, `correct_chars`, `incorrect_chars`, `wpm`, `raw_wpm`, `accuracy`, `consistency`, `peak_*`, `mode` (`time` / `words` / `text`), `language`, `words`, `time`, timestamps. Older files are migrated in place (missing columns padded) on the next finished test
 - `~/.cache/fasttyper/highscores.json` — one entry per category: `wpm`, `acc`, `raw_wpm`, `date`
 - `~/.cache/fasttyper/<language>` — cached Monkeytype word lists
 
@@ -177,7 +192,7 @@ pip install -e ./fasttyper
 python3 -m fasttyper --help
 ```
 
-The package is a handful of small modules: `runner.py` (CLI + text generation), `buffer.py` (typing state, scoring), `stats.py` (metrics, bursts, CSV), `application.py` (lifecycle, highscore update), `interface.py` / `components.py` (curses rendering), `highscores.py` (categories, storage, rendering).
+The package is a handful of small modules: `runner.py` (CLI + text generation), `buffer.py` (typing state, scoring), `stats.py` (metrics, bursts, consistency, CSV), `application.py` (lifecycle, highscore update), `interface.py` / `components.py` (curses rendering), `highscores.py` (categories, storage, rendering), `report.py` (global stats, heatmap, session summary).
 
 ## Contributing
 

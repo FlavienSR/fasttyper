@@ -1,4 +1,3 @@
-from .listener import Action
 from datetime import datetime
 import os
 import csv
@@ -19,6 +18,7 @@ class Stats:
         self.finished = False
 
         self.progress = []
+        self.pb_wpm = None
 
     def set_buffer(self, buffer):
         self.buffer = buffer
@@ -47,24 +47,72 @@ class Stats:
 
     def record_progress(self):
         self.progress.append(
-            (self.total_seconds, self.buffer.wpm_chars, self.buffer.raw_chars)
+            (
+                self.elapsed_seconds,
+                self.buffer.wpm_chars,
+                self.buffer.raw_chars,
+                self.buffer.current_word,
+            )
         )
 
-    def _burst_chars(self, index):
-        bursts = {}
+    def _bucket_deltas(self, index):
+        deltas = {}
         bucket = 0
-        base_net, base_raw = 0, 0
-        previous = (0, 0)
+        base = 0
+        previous = 0
 
-        for seconds, net, raw in self.progress:
+        for seconds, net, raw, _ in self.progress:
+            value = net if index == 0 else raw
             current_bucket = int(seconds)
             if current_bucket != bucket:
                 bucket = current_bucket
-                base_net, base_raw = previous
-            previous = (net, raw)
-            bursts[current_bucket] = (net - base_net, raw - base_raw)
+                base = previous
+            previous = value
+            deltas[current_bucket] = value - base
 
-        return max([bursts[b][index] for b in bursts] + [0])
+        return deltas
+
+    @property
+    def per_second_net_wpm(self):
+        deltas = self._bucket_deltas(0)
+        if not deltas:
+            return []
+        return [deltas.get(b, 0) * 12 for b in range(max(deltas) + 1)]
+
+    @property
+    def consistency(self):
+        deltas = self._bucket_deltas(1)
+        if not self.progress:
+            return 0.0
+
+        values = [deltas.get(b, 0) * 12 for b in range(int(self.elapsed_seconds) + 1)]
+        mean = sum(values) / len(values)
+        if mean == 0:
+            return 0.0
+
+        variance = sum((value - mean) ** 2 for value in values) / len(values)
+        return max(0.0, 100 - (variance ** 0.5) / mean * 100)
+
+    @property
+    def slowest_words(self):
+        spans = {}
+        for seconds, _, _, word_index in self.progress:
+            if word_index >= self.buffer.current_word:
+                continue
+            first, last = spans.get(word_index, (seconds, seconds))
+            spans[word_index] = (min(first, seconds), max(last, seconds))
+
+        entries = []
+        for index, (first, last) in spans.items():
+            reference = self.buffer.reference_words[index]
+            user_word = (
+                self.buffer.user_words[index]
+                if index < len(self.buffer.user_words)
+                else ""
+            )
+            entries.append((reference, last - first, user_word == reference))
+
+        return sorted(entries, key=lambda entry: entry[1], reverse=True)
 
     @property
     def correct_words(self):
@@ -75,10 +123,15 @@ class Stats:
         return self.buffer.incorrect_words
 
     @property
-    def total_seconds(self):
+    def elapsed_seconds(self):
+        if not self.started:
+            return 0.0
         stop_dtime = self.stop_dtime or datetime.now()
-        start_dtime = self.start_dtime or datetime.now()
-        return max(((stop_dtime - start_dtime).total_seconds(), 1))
+        return max((stop_dtime - self.start_dtime).total_seconds(), 0)
+
+    @property
+    def total_seconds(self):
+        return max((self.elapsed_seconds, 1))
 
     @property
     def total_minutes(self):
@@ -94,6 +147,12 @@ class Stats:
         if time_limit is None:
             return None
         return max(time_limit - self.total_seconds, 0)
+
+    @property
+    def pb_short(self):
+        if self.pb_wpm is None:
+            return "pb: --"
+        return f"pb: {self.pb_wpm:.1f}"
 
     @property
     def total_words(self):
@@ -121,11 +180,11 @@ class Stats:
 
     @property
     def peak_raw_cpm(self):
-        return self._burst_chars(1) * 60
+        return max(self._bucket_deltas(1).values(), default=0) * 60
 
     @property
     def peak_cpm(self):
-        return self._burst_chars(0) * 60
+        return max(self._bucket_deltas(0).values(), default=0) * 60
 
     @property
     def peak_raw_wpm(self):
@@ -156,6 +215,7 @@ class Stats:
             "raw_wpm": self.raw_wpm,
             "raw_cpm": self.raw_cpm,
             "accuracy": self.accuracy,
+            "consistency": self.consistency,
         }
         if for_csv:
             result.update(
@@ -173,6 +233,7 @@ class Stats:
                     "mode": self.runtime_config.mode,
                     "language": self.runtime_config.language,
                     "words": self.runtime_config.words,
+                    "time": self.runtime_config.time,
                 }
             )
         return result
@@ -182,19 +243,31 @@ class Stats:
             return
 
         datafile = os.path.expanduser(datafile)
-        data_dir, filename = os.path.split(datafile)
-
-        pathlib.Path(data_dir).mkdir(exist_ok=True, parents=True)
-        exists = os.path.isfile(datafile)
+        pathlib.Path(os.path.split(datafile)[0]).mkdir(exist_ok=True, parents=True)
 
         record = self.produce_record(for_csv=True)
+        fieldnames = list(record.keys())
+        needs_header = not os.path.isfile(datafile)
+        rows = []
 
-        if not exists:
-            with open(datafile, "w") as f:
-                writter = csv.DictWriter(f, fieldnames=record.keys())
+        if not needs_header:
+            with open(datafile) as f:
+                reader = csv.DictReader(f)
+                existing_fields = reader.fieldnames or []
+                rows = list(reader)
+
+            if existing_fields != fieldnames:
+                with open(datafile, "w") as f:
+                    writter = csv.DictWriter(f, fieldnames=fieldnames)
+                    writter.writeheader()
+                    for row in rows:
+                        writter.writerow(
+                            {name: row.get(name, "") for name in fieldnames}
+                        )
+                needs_header = False
+
+        with open(datafile, "a") as f:
+            writter = csv.DictWriter(f, fieldnames=fieldnames)
+            if needs_header:
                 writter.writeheader()
-                writter.writerow(record)
-        else:
-            with open(datafile, "a") as f:
-                writter = csv.DictWriter(f, fieldnames=record.keys())
-                writter.writerow(record)
+            writter.writerow(record)

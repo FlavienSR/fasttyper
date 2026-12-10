@@ -1,6 +1,7 @@
 import curses
 
 from .highscores import highscore_text
+from .report import format_worst_words, sparkline
 
 
 class WindowComponent:
@@ -377,7 +378,10 @@ class Summary(BorderedBox):
 
     def paint_stats(self, application):
         record = application.buffer.stats.produce_record(for_csv=True)
+        stats = application.buffer.stats
         record["pb_text"] = highscore_text(application.highscore)
+        record["graph_text"] = sparkline(stats.per_second_net_wpm)
+        record["worst_text"] = format_worst_words(stats.slowest_words[:3])
         lines = [l.format_map(record) for l in self.template]
         max_l = max((len(l) for l in lines))
 

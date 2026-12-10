@@ -1,17 +1,25 @@
 import sys
 import readchar
 
-from .highscores import update_highscore
+from .highscores import category_key, load_highscores, update_highscore
 
 
 class Application:
-    def __init__(self, listener, buffer, config):
+    def __init__(self, listener, buffer, config, session_records=None):
         self.listener = listener
         self.buffer = buffer
         self.config = config
         self.silent_exit = False
         self.time_limit = config.get("time")
         self.highscore = None
+        self.session_records = session_records if session_records is not None else []
+        self.buffer.stats.pb_wpm = self.lookup_highscore()
+
+    def lookup_highscore(self):
+        entry = load_highscores(self.config.get("highscores_datafile")).get(
+            category_key(self.config, self.buffer.stats.runtime_config)
+        )
+        return entry.get("wpm") if entry else None
 
     @property
     def timed(self):
@@ -50,6 +58,7 @@ class Application:
         if self.finished:
             self.buffer.stats.export_to_datafile(self.config.get("summary_datafile"))
             self.highscore = update_highscore(self.config, self.buffer.stats)
+            self.session_records.append(self.buffer.stats.produce_record(for_csv=True))
             return True
         return False
 

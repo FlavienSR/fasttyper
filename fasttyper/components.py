@@ -41,7 +41,7 @@ class WindowComponent:
 
     def paint_text(self, row, col, text, color):
         color = self.interface.normalize_color(color)
-        self._window.addstr(row, col, text, curses.color_pair(color))
+        self._window.addstr(row, col, text, curses.color_pair(color + 1))
 
     def move(self, x, y):
         self._window.move(x, y)

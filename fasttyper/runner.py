@@ -1,4 +1,5 @@
 from .cli import initialize, get_parser, RuntimeConfig, get_config, ValueFromConfig
+from . import themes
 from .highscores import load_highscores, render_highscores
 from .report import render_session, render_stats
 from random import choice, random
@@ -107,6 +108,13 @@ def runner():
         help="Show overall typing stats and activity heatmap, then exit",
     )
     parser.add_argument(
+        "-T",
+        "--theme",
+        default=ValueFromConfig("theme"),
+        help="Color theme name ('list' previews them all)",
+        action="store",
+    )
+    parser.add_argument(
         "-rc",
         "--random-capitalization",
         type=int,
@@ -162,6 +170,35 @@ def runner():
     if args.stats:
         print(render_stats(config.get("summary_datafile")))
         return 0
+
+    theme_arg = args.theme(config) if callable(args.theme) else args.theme
+    if theme_arg == "list":
+        for name in themes.theme_names():
+            overrides = themes.get_theme_overrides(name)
+
+            def paint(key, text):
+                return f"\033[38;5;{overrides[key]}m{text}\033[0m"
+
+            print(
+                f"{name:<12} {paint('reference_text_color', 'text to type')} "
+                f"{paint('user_input_valid_color', 'typed')} "
+                f"{paint('user_input_invalid_color', 'typo')} "
+                f"{paint('stats_color', 'wpm: 94.0')} "
+                f"{paint('summary_color', 'summary')}"
+            )
+        return 0
+
+    if theme_arg and not callable(args.theme):
+        if not config.set_theme(theme_arg):
+            parser.error(
+                f"unknown theme '{theme_arg}' "
+                f"(available: {', '.join(themes.theme_names())}, list with -T list)"
+            )
+    elif config.theme_overrides is None and config.theme_name != "default":
+        parser.error(
+            f"unknown theme '{config.theme_name}' in config "
+            f"(available: {', '.join(themes.theme_names())}, list with -T list)"
+        )
 
     random_punctuation = (
         args.random_punctuation(config)

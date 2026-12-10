@@ -29,6 +29,7 @@ This fork keeps upstream's minimalism and extends it where it mattered to me:
 - **CSV stats export** — every finished test appends to `~/.cache/fasttyper/datafile.csv`
 - **Text modes** — type a file (`python3 -m fasttyper file.txt`) or pipe anything in (`shuf -n20 /usr/share/dict/words | python3 -m fasttyper`)
 - **Text shaping** — random capitalization, random punctuation, sentence mode
+- **Themes** — 7 built-in color themes (`dracula`, `nord`, `gruvbox`, `solarized`, `hacker`, `mono`), previewable with `fasttyper -T list`, set with `-T` or `"theme"` in the config
 
 ## Prerequisites
 
@@ -61,6 +62,8 @@ fasttyper french             # language alone, default 25 words
 fasttyper -H                 # highscores table, no test
 fasttyper -H french          # only categories matching "french"
 fasttyper -s                 # lifetime stats + activity heatmap, no test
+fasttyper -T list            # preview every color theme
+fasttyper -T dracula         # run with the dracula theme
 ```
 
 Options:
@@ -77,6 +80,7 @@ Options:
 -n, --no-cursor                hide the cursor
 -H, --highscores [FILTER]      print the highscores table (optionally filtered) and exit
 -s, --stats                    print lifetime stats with an activity heatmap and exit
+-T, --theme NAME               color theme ('list' previews them all)
 ```
 
 Keys:
@@ -167,6 +171,9 @@ FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional 
 | `sentence_ending` | `".?!"` | sentence-ending characters |
 | `no_cursor` | `false` | hide the cursor |
 | `unclutter_backspace` | `false` | swap backspace handling |
+| `theme` | `"default"` | color theme: `default`, `dracula`, `nord`, `gruvbox`, `solarized`, `hacker`, `mono` — individual colors below override the theme |
+
+Color themes only set display colors; any explicit color key beats the theme. Priority: defaults < theme < user config < CLI.
 
 Example — timed tests in French by default:
 

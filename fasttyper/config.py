@@ -1,10 +1,13 @@
+from . import themes
+
+
 class Config:
     defaults = {
-        "user_input_valid_color": 3,
-        "user_input_invalid_color": 2,
-        "reference_text_color": 9,
+        "user_input_valid_color": 2,
+        "user_input_invalid_color": 1,
+        "reference_text_color": 8,
         "stats_template": "wpm: {stats.wpm:0.2f}, time: {stats.total_seconds:0.2f}s",
-        "stats_color": 5,
+        "stats_color": 4,
         "stats_position": "top",
         "summary_datafile": "~/.cache/fasttyper/datafile.csv",
         "highscores_datafile": "~/.cache/fasttyper/highscores.json",
@@ -14,9 +17,9 @@ class Config:
         "lines_on_screen": 3,
         "border": 1,
         "logo": " ~ FastTyper ~ ",
-        "logo_color": 8,
+        "logo_color": 7,
         "resume_text": " press <Tab> to continue, <Ctrl>C to exit ",
-        "resume_text_color": 9,
+        "resume_text_color": 8,
         "summary_template": (
             "wpm: {wpm:5.1f}   |   peak: {peak_wpm:5.1f}",
             "raw: {raw_wpm:5.1f}   |   peak: {peak_raw_wpm:5.1f}",
@@ -27,7 +30,7 @@ class Config:
             "worst: {worst_text}",
         ),
         "summary_centered": True,
-        "summary_color": 9,
+        "summary_color": 8,
         "summary_lines": 7,
         "summary_border": 0,
         "random_capitalization": 0,
@@ -40,10 +43,25 @@ class Config:
         "language": "english",
         "no_cursor": False,
         "unclutter_backspace": False,
+        "theme": "default",
     }
 
     def __init__(self, configmap):
+        self.theme_overrides = None
+        self.theme_name = "default"
+        theme = configmap.pop("theme", None)
+        if theme:
+            self.set_theme(theme)
         self.configmap = configmap
 
+    def set_theme(self, name):
+        self.theme_name = name
+        self.theme_overrides = themes.get_theme_overrides(name)
+        return self.theme_overrides is not None
+
     def get(self, key):
-        return self.configmap.get(key, self.defaults[key])
+        if key in self.configmap:
+            return self.configmap[key]
+        if self.theme_overrides and key in self.theme_overrides:
+            return self.theme_overrides[key]
+        return self.defaults[key]

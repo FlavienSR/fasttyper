@@ -12,7 +12,7 @@ class Interface:
         self.no_cursor = no_cursor
         self.tick = tick
         self.colors = True
-        self.max_color = None
+        self.max_color = 8
 
         for component in self.components:
             component.set_interface(self)
@@ -51,7 +51,7 @@ class Interface:
 
     def normalize_color(self, color):
         if not self.colors:
-            0
+            return 0
 
         return color % self.max_color
 

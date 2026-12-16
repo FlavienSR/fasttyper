@@ -28,7 +28,10 @@ def category_key(config, runtime_config):
     ):
         value = _modifier(runtime_config, config, name)
         if value != default:
-            key += f" {name}={value}"
+            if name == "sentence_mode":
+                key += " sm"
+            else:
+                key += f" {MODIFIER_ALIASES[name]}={value}%"
 
     if _modifier(runtime_config, config, "random_punctuation"):
         key += f" punctuation={_modifier(runtime_config, config, 'punctuation')}"
@@ -38,14 +41,55 @@ def category_key(config, runtime_config):
     return key
 
 
+MODIFIER_ALIASES = {"random_capitalization": "rc", "random_punctuation": "rp"}
+
+
+def _shorten_key(key):
+    parts = []
+    changed = False
+
+    for part in key.split(" "):
+        name, sep, value = part.partition("=")
+
+        if name in MODIFIER_ALIASES and sep:
+            parts.append(f"{MODIFIER_ALIASES[name]}={value}%")
+            changed = True
+        elif part == "sentence_mode=True":
+            parts.append("sm")
+            changed = True
+        else:
+            parts.append(part)
+
+    return " ".join(parts), changed
+
+
 def load_highscores(path):
     path = os.path.expanduser(path)
     try:
         with open(path) as f:
             data = json.load(f)
-        return data if isinstance(data, dict) else {}
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
+
+    if not isinstance(data, dict):
+        return {}
+
+    migrated = {}
+    changed = False
+
+    for key, entry in data.items():
+        new_key, was_changed = _shorten_key(key)
+        changed = changed or was_changed
+        migrated[new_key] = entry
+
+    if changed:
+        try:
+            with open(path, "w") as f:
+                json.dump(migrated, f, indent=2, sort_keys=True)
+        except OSError:
+            pass
+
+    return migrated
 
 
 def update_highscore(config, stats):
@@ -115,7 +159,7 @@ def categorize(key):
     return "misc"
 
 
-def render_highscores(highscores, limit=5):
+def render_highscores(highscores, limit=5, sections=("time", "words", "misc")):
     if not highscores:
         return "no highscores yet"
 
@@ -125,7 +169,7 @@ def render_highscores(highscores, limit=5):
 
     lines = []
 
-    for section in ("time", "words", "misc"):
+    for section in sections:
         entries = sorted(
             groups[section],
             key=lambda item: (-item[1].get("wpm", 0), item[0]),
@@ -151,5 +195,8 @@ def render_highscores(highscores, limit=5):
         hidden = len(entries) - len(shown)
         if hidden > 0:
             lines.append(f"+ {hidden} autres (tout voir : fasttyper -H <mot-cle>)")
+
+    if not lines:
+        return "no highscores yet"
 
     return "\n".join(lines)

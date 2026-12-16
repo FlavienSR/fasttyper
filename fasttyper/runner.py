@@ -99,7 +99,7 @@ def runner():
         const=True,
         default=None,
         metavar="FILTER",
-        help="Show highscores, optionally filtered by a substring, and exit",
+        help="Show highscores (time/words; add 'misc' for the misc section), optionally filtered by a substring",
     )
     parser.add_argument(
         "-s",
@@ -158,7 +158,12 @@ def runner():
     if args.highscores:
         highscores = load_highscores(config.get("highscores_datafile"))
         limit = config.get("highscores_limit")
-        if args.highscores is not True:
+        sections = ("time", "words", "misc")
+        if args.highscores is True:
+            sections = ("time", "words")
+        elif args.highscores.lower() == "misc":
+            sections = ("misc",)
+        else:
             needle = args.highscores.lower()
             highscores = {
                 key: entry
@@ -166,7 +171,7 @@ def runner():
                 if needle in key.lower()
             }
             limit = None
-        print(render_highscores(highscores, limit=limit))
+        print(render_highscores(highscores, limit=limit, sections=sections))
         return 0
 
     if args.stats:

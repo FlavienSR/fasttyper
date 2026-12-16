@@ -12,6 +12,21 @@ DOWN = "\x1b[B"
 ENTER = ("\r", "\n")
 ESC = "\x1b"
 
+_ink = "\033[39m"
+
+
+def _set_ink(light_background):
+    global _ink
+    _ink = "\033[38;5;0m" if light_background else "\033[39m"
+
+
+def _is_light(hex_color):
+    if not hex_color or not hex_color.startswith("#") or len(hex_color) != 7:
+        return False
+
+    red, green, blue = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue > 140
+
 
 def _cached_languages():
     cache = os.path.join(os.environ.get("HOME", ""), ".cache", "fasttyper")
@@ -50,14 +65,14 @@ def _menu(prompt, options, start=0, preview=None, on_change=None):
         if on_change:
             on_change(index)
 
-        lines = [f"\033[1m{prompt}\033[0m"]
+        lines = [f"{_ink}\033[1m{prompt}\033[0m"]
         if preview:
             lines.extend(preview(options[index]))
         for i, option in enumerate(options):
             if i == index:
                 lines.append(f"  \033[1;32m❯ {option}\033[0m")
             else:
-                lines.append(f"    \033[2m{option}\033[0m")
+                lines.append(f"    \033[2m{_ink}{option}\033[0m")
 
         if rendered:
             sys.stdout.write(f"\x1b[{len(lines)}A")
@@ -83,7 +98,7 @@ def _ask_int(prompt, default, low, high):
         sys.stdout.write("\033[?25h")
         sys.stdout.flush()
         try:
-            raw = input(f"{prompt} [{default}]: ").strip()
+            raw = input(f"{_ink}{prompt} [{default}]: \033[0m").strip()
         except EOFError:
             raise KeyboardInterrupt
         finally:
@@ -94,11 +109,11 @@ def _ask_int(prompt, default, low, high):
         except ValueError:
             if raw == "":
                 return default
-            print("  a number, please")
+            print(f"{_ink}  a number, please\033[0m")
             continue
         if low <= value <= high:
             return value
-        print(f"  between {low} and {high}, please")
+        print(f"{_ink}  between {low} and {high}, please\033[0m")
 
 
 def _choose_theme(config):
@@ -107,9 +122,11 @@ def _choose_theme(config):
     start = names.index(current) if current in names else 0
 
     def on_change(index):
-        themes.set_terminal_background(
-            (themes.get_theme_overrides(names[index]) or {}).get("background")
+        background = (themes.get_theme_overrides(names[index]) or {}).get(
+            "background"
         )
+        themes.set_terminal_background(background)
+        _set_ink(_is_light(background))
 
     return names[_menu(
         "Theme — the terminal background follows the selection:",
@@ -137,7 +154,7 @@ def _choose_language(config):
         sys.stdout.write("\033[?25h")
         sys.stdout.flush()
         try:
-            choice = input("Language name: ").strip()
+            choice = input(f"{_ink}Language name: \033[0m").strip()
         except EOFError:
             raise KeyboardInterrupt
         finally:

@@ -141,7 +141,7 @@ category             wpm     acc     raw  date
 words 25 french    102.6   94.9%  125.0  27/11/2026 16h03
 ```
 
-Sections are sorted by wpm (best first) and capped to the top 5 per section — a `+ N autres` line tells you when entries are hidden. `fasttyper -H misc` shows the misc section, `fasttyper -H <filter>` always shows every matching key, and `highscores_limit` (default `5`, `0` = unlimited) changes the cap.
+Sections are sorted by wpm (best first) and capped to the top 5 per section — a `+ N autres` line tells you when entries are hidden. The standard sections only hold your preferred language (config `language`); tests in other languages land in `misc`. `fasttyper -H misc` shows the misc section, `fasttyper -H <filter>` always shows every matching key, and `highscores_limit` (default `5`, `0` = unlimited) changes the cap.
 
 When you exit after a run of tests, a session line wraps it up:
 

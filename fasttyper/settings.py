@@ -103,7 +103,7 @@ def _ask_int(prompt, default, low, high):
 
 def _choose_theme(config):
     names = themes.theme_names()
-    current = config.get("theme")
+    current = config.theme_name
     start = names.index(current) if current in names else 0
 
     def on_change(index):
@@ -193,7 +193,7 @@ def _questionnaire(config, raw):
     changes = {}
 
     theme = _choose_theme(config)
-    if theme != config.get("theme"):
+    if theme != config.theme_name:
         changes["theme"] = theme
 
     language = _choose_language(config)

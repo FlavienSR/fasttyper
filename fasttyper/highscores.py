@@ -138,23 +138,24 @@ STANDARD_TIME = (15, 30, 60, 120)
 STANDARD_WORDS = (10, 25, 50, 100)
 
 
-def categorize(key):
+def categorize(key, language=None):
     parts = key.split(" ")
 
     if len(parts) == 3:
-        mode, scope, _ = parts
-        if mode == "time":
-            try:
-                if int(scope) in STANDARD_TIME:
-                    return "time"
-            except ValueError:
-                pass
-        elif mode == "words":
-            try:
-                if int(scope) in STANDARD_WORDS:
-                    return "words"
-            except ValueError:
-                pass
+        mode, scope, key_language = parts
+        if language is None or key_language == language:
+            if mode == "time":
+                try:
+                    if int(scope) in STANDARD_TIME:
+                        return "time"
+                except ValueError:
+                    pass
+            elif mode == "words":
+                try:
+                    if int(scope) in STANDARD_WORDS:
+                        return "words"
+                except ValueError:
+                    pass
 
     return "misc"
 
@@ -166,13 +167,15 @@ def _format_date(raw):
         return (raw or "")[:16]
 
 
-def render_highscores(highscores, limit=5, sections=("time", "words", "misc")):
+def render_highscores(
+    highscores, limit=5, sections=("time", "words", "misc"), language=None
+):
     if not highscores:
         return "no highscores yet"
 
     groups = {"time": [], "words": [], "misc": []}
     for key, entry in highscores.items():
-        groups[categorize(key)].append((key, entry))
+        groups[categorize(key, language)].append((key, entry))
 
     lines = []
 

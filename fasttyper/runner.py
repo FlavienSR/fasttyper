@@ -215,6 +215,7 @@ examples:
         highscores = load_highscores(config.get("highscores_datafile"))
         limit = config.get("highscores_limit")
         sections = ("time", "words", "misc")
+        language = config.get("language")
         if args.highscores is True:
             sections = ("time", "words")
         elif args.highscores.lower() == "misc":
@@ -227,7 +228,11 @@ examples:
                 if needle in key.lower()
             }
             limit = None
-        print(render_highscores(highscores, limit=limit, sections=sections))
+        print(
+            render_highscores(
+                highscores, limit=limit, sections=sections, language=language
+            )
+        )
         return 0
 
     if args.stats:

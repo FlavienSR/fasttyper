@@ -236,7 +236,13 @@ examples:
         return 0
 
     if args.stats:
-        print(render_stats(config.get("summary_datafile")))
+        print(
+            render_stats(
+                config.get("summary_datafile"),
+                highscores=load_highscores(config.get("highscores_datafile")),
+                language=config.get("language"),
+            )
+        )
         return 0
 
     if args.settings:

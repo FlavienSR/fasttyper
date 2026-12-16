@@ -25,7 +25,7 @@ FastTyper stays deliberately minimal and adds what matters in practice:
 - **Consistency, graph, worst words** — Monkeytype's consistency stat, an ASCII sparkline of your wpm per second, and the slowest words of the test on the end screen
 - **Live PB pacing** — your category record is shown in the stats line while you type
 - **Session summary** — chain tests with `Tab`, and on exit get the session totals (tests, time, average, best)
-- **Activity heatmap** — `fasttyper -s` shows a GitHub-style year grid of your typing activity plus lifetime stats
+- **Activity heatmap** — `fasttyper -s` shows a GitHub-style year grid of your typing activity plus lifetime stats; `best wpm` there is your best **official** highscore (standard `time`/`words` categories), not a one-off from an exotic category
 - **Honest word score** — the summary counts what you actually typed: `words: 23/25`
 - **Per-category highscores** — one record per mode/duration/language/modifier combination, displayed on the end screen and listable (and filterable) with `fasttyper -H`
 - **CSV stats export** — every finished test appends to `~/.cache/fasttyper/datafile.csv`

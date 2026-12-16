@@ -3,6 +3,8 @@ import os
 import sys
 from datetime import date, datetime, timedelta
 
+from .highscores import official_best
+
 SPARK_CHARS = "▁▂▃▄▅▆▇█"
 LEVEL_CHARS = "·░▒▓█"
 LEVEL_CODES = ("236", "22", "28", "34", "46")
@@ -170,7 +172,7 @@ def render_heatmap(days, today=None, color=False):
     return "\n".join(lines)
 
 
-def render_stats(datafile, today=None, color=None):
+def render_stats(datafile, today=None, color=None, highscores=None, language=None):
     if color is None:
         color = sys.stdout.isatty()
 
@@ -181,9 +183,16 @@ def render_stats(datafile, today=None, color=None):
     days = activity_by_day(rows)
     total_seconds = sum(seconds for _, seconds in days.values())
     wpms = [float(row["wpm"]) for row in rows]
-    best = max(rows, key=lambda row: float(row["wpm"]))
-    best_wpm = float(best["wpm"])
+    official = official_best(highscores or {}, language)
     recent = wpms[-10:]
+
+    if official:
+        best_part = (
+            f"{_dim('best wpm:', color)} {_green(f'{float(official[1]['wpm']):.1f}', color)} "
+            f"{_dim(f'({official[0]})', color)}"
+        )
+    else:
+        best_part = f"{_dim('best wpm:', color)} {_dim('-- (no official highscore yet)', color)}"
 
     lines = [
         (
@@ -193,8 +202,7 @@ def render_stats(datafile, today=None, color=None):
             f"{_dim('longest streak:', color)} {_bold(f'{longest_streak(days)} days', color)}"
         ),
         (
-            f"{_dim('best wpm:', color)} {_green(f'{best_wpm:.1f}', color)} "
-            f"{_dim(f'({category_label(best)})', color)}   "
+            f"{best_part}   "
             f"{_dim('avg wpm:', color)} {_bold(f'{sum(wpms) / len(wpms):.1f}', color)}   "
             f"{_dim(f'last {len(recent)}:', color)} {_bold(f'{sum(recent) / len(recent):.1f}', color)}"
         ),

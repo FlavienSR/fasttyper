@@ -160,6 +160,20 @@ def categorize(key, language=None):
     return "misc"
 
 
+def official_best(highscores, language=None):
+    """Best record among the standard time/words sections (official PBs)."""
+    best = None
+
+    for key, entry in highscores.items():
+        if categorize(key, language) not in ("time", "words"):
+            continue
+
+        if best is None or entry.get("wpm", 0) > best[1].get("wpm", 0):
+            best = (key, entry)
+
+    return best
+
+
 def _format_date(raw):
     try:
         return datetime.fromisoformat(raw).strftime("%d/%m/%Y %Hh%M")

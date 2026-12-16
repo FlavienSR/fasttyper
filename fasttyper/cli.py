@@ -94,7 +94,13 @@ def initialize(
         no_cursor,
         tick,
     )
-    themes.set_terminal_background(config.get("background"))
+    background_index = config.get("curses_background")
+    if background_index is None:
+        background_hex = config.get("background")
+        if background_hex:
+            background_index = themes.hex_to_index(background_hex)
+    if background_index is not None:
+        themes.set_terminal_background(themes.index_to_hex(background_index))
     try:
         wrapper(interface)
         application.exit()

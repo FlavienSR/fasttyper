@@ -22,50 +22,6 @@ class Interface:
         for component in self.summary_components:
             component.set_interface(self)
 
-    def _free_palette_index(self):
-        theme = themes.get_theme_overrides(
-            self.application.config.theme_name
-        ) or {}
-        used = {
-            value
-            for key, value in theme.items()
-            if key.endswith("_color") and isinstance(value, int)
-        }
-        for index in range(curses.COLORS - 1, 15, -1):
-            if index not in used:
-                return index
-        return None
-
-    def _exact_background_index(self):
-        hex_color = self.application.config.get("background")
-        if not hex_color or not curses.can_change_color():
-            return None
-
-        index = self._free_palette_index()
-        if index is None:
-            return None
-
-        try:
-            original = curses.color_content(index)
-            red, green, blue = (
-                int(hex_color[i : i + 2], 16) * 1000 // 255 for i in (1, 3, 5)
-            )
-            curses.init_color(index, red, green, blue)
-            self._palette_restore = (index, original)
-            return index
-        except curses.error:
-            return None
-
-    def restore_colors(self):
-        restore = getattr(self, "_palette_restore", None)
-        if restore:
-            index, (red, green, blue) = restore
-            try:
-                curses.init_color(index, red, green, blue)
-            except curses.error:
-                pass
-            self._palette_restore = None
-
     def init_colors(self, screen):
         try:
             assert curses.has_colors()
@@ -77,18 +33,15 @@ class Interface:
         curses.use_default_colors()
 
         background = self.application.config.get("curses_background")
+        hex_color = self.application.config.get("background")
+        if background is None and hex_color:
+            background = themes.hex_to_index(hex_color)
         if background is not None and background >= curses.COLORS:
-            light = themes.is_light_color(
-                self.application.config.get("background")
-            )
+            light = themes.is_light_color(hex_color)
             if curses.COLORS >= 16:
                 background = 15 if light else 0
             else:
                 background = 7 if light else 0
-
-        exact = self._exact_background_index()
-        if exact is not None:
-            background = exact
 
         for i in range(0, curses.COLORS):
             self.max_color = i + 1
@@ -142,22 +95,19 @@ class Interface:
         else:
             curses.curs_set(1)
 
-        try:
-            while self.application.running():
-                self.update(screen)
-                input_source = self.input_window(self.components) or screen
-                if self.tick is not None:
-                    input_source.timeout(self.tick)
-                self.application.action(input_source)
+        while self.application.running():
+            self.update(screen)
+            input_source = self.input_window(self.components) or screen
+            if self.tick is not None:
+                input_source.timeout(self.tick)
+            self.application.action(input_source)
 
-            if self.application.summarize():
-                screen.clear()
-                curses.curs_set(0)
-                self.draw_summary(screen)
+        if self.application.summarize():
+            screen.clear()
+            curses.curs_set(0)
+            self.draw_summary(screen)
 
-                while self.application.action(
-                    self.input_window(self.summary_components) or screen
-                ):
-                    pass
-        finally:
-            self.restore_colors()
+            while self.application.action(
+                self.input_window(self.summary_components) or screen
+            ):
+                pass

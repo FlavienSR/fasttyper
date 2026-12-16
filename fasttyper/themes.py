@@ -263,6 +263,49 @@ def is_light_color(hex_color):
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue > 140
 
 
+def _cube_level(channel):
+    levels = (0, 95, 135, 175, 215, 255)
+    return min(range(6), key=lambda i: abs(levels[i] - channel))
+
+
+def hex_to_index(hex_color):
+    """Nearest xterm-256 palette index for a hex color."""
+    if not hex_color or not hex_color.startswith("#") or len(hex_color) != 7:
+        return 16
+
+    red, green, blue = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
+    spread = max(red, green, blue) - min(red, green, blue)
+
+    if spread < 16:
+        value = max(red, green, blue)
+        if value <= 4:
+            return 16
+        if value >= 248:
+            return 231
+        return 232 + round((value - 8) / 10)
+
+    return 16 + 36 * _cube_level(red) + 6 * _cube_level(green) + _cube_level(blue)
+
+
+def index_to_hex(index):
+    """Hex color of a standard xterm-256 palette index."""
+    if not 16 <= index <= 255:
+        return None
+
+    if index >= 232:
+        value = 8 + (index - 232) * 10
+        return f"#{value:02x}{value:02x}{value:02x}"
+
+    index -= 16
+    levels = (0, 95, 135, 175, 215, 255)
+    red, green, blue = (
+        levels[index // 36],
+        levels[(index // 6) % 6],
+        levels[index % 6],
+    )
+    return f"#{red:02x}{green:02x}{blue:02x}"
+
+
 def theme_names():
     return sorted(THEMES)
 

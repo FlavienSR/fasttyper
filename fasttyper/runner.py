@@ -76,16 +76,19 @@ RESET = "\033[0m"
 
 
 def _green(match):
-    token = match.group(1)
-    return f"{GREEN}-{token}{RESET}"
+    return f"{GREEN}-{match.group(1)}{RESET}"
 
 
 def _colorize_help(text):
     if not sys.stdout.isatty():
         return text
 
-    text = re.sub(r"\x1b\[[0-9;]*m(?=-(?:rc|rp)\b)", GREEN, text)
-    return re.sub(r"(?<![\w-])-(rc|rp)\b", _green, text)
+    text = re.sub(
+        r"\x1b\[([0-9;]*)m(?=-(?:rc|rp|sm)\b)",
+        lambda match: f"\x1b[{match.group(1).replace('36', '32')}m",
+        text,
+    )
+    return re.sub(r"(?<![\w-])-(rc|rp|sm)\b", _green, text)
 
 
 def runner():

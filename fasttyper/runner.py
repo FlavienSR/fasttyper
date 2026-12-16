@@ -2,8 +2,10 @@ from .cli import initialize, get_parser, RuntimeConfig, get_config, ValueFromCon
 from . import themes
 from .highscores import load_highscores, render_highscores
 from .report import render_session, render_stats
+from .settings import run_setup
 from random import choice, random
 import os
+import sys
 import requests
 import pathlib
 
@@ -115,6 +117,12 @@ def runner():
         action="store",
     )
     parser.add_argument(
+        "-S",
+        "--settings",
+        action="store_true",
+        help="Interactive setup wizard: theme, language, test mode, then save the config",
+    )
+    parser.add_argument(
         "-rc",
         "--random-capitalization",
         type=int,
@@ -176,6 +184,14 @@ def runner():
 
     if args.stats:
         print(render_stats(config.get("summary_datafile")))
+        return 0
+
+    if args.settings:
+        if not sys.stdin.isatty():
+            print("settings wizard needs an interactive terminal", file=sys.stderr)
+            return 1
+        if not run_setup(config, args.config):
+            return 1
         return 0
 
     theme_arg = args.theme(config) if callable(args.theme) else args.theme

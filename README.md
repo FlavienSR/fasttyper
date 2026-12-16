@@ -13,6 +13,7 @@ This fork keeps upstream's minimalism and extends it where it mattered to me:
 - timed tests (`-t 30`) with a live countdown, not only word counts
 - scoring ported from Monkeytype's own implementation, so numbers are directly comparable with [monkeytype.com](https://monkeytype.com)
 - highscores saved per category (`-t 15 french` vs `-t 30 french` vs words tests…) with a `fasttyper -H` scoreboard
+- interactive setup (`fasttyper -S`) that writes your config file for you
 
 ## Features
 
@@ -62,6 +63,7 @@ fasttyper french             # language alone, default 25 words
 fasttyper -H                 # highscores table, no test
 fasttyper -H french          # only categories matching "french"
 fasttyper -s                 # lifetime stats + activity heatmap, no test
+fasttyper -S                 # interactive setup: theme, language, test mode
 fasttyper -T list            # preview every color theme
 fasttyper -T dracula         # run with the dracula theme
 ```
@@ -80,6 +82,7 @@ Options:
 -n, --no-cursor                hide the cursor
 -H, --highscores [FILTER]      print the highscores table (optionally filtered) and exit
 -s, --stats                    print lifetime stats with an activity heatmap and exit
+-S, --settings                 interactive setup wizard, saves the config and exit
 -T, --theme NAME               color theme ('list' previews them all)
 ```
 
@@ -146,7 +149,7 @@ session: 5 tests in 2m 40s | avg wpm 91.2 | best 110.6 (time 15 french)
 
 ## Configuration
 
-FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional — pass another file with `-c`). Priority is always: **explicit CLI argument > config file > defaults** — so `fasttyper 10` runs a 10-word test even when `time` is set in the config, and `fasttyper -t 60` overrides a config duration. Available keys and defaults:
+FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional — pass another file with `-c`). Run `fasttyper -S` for an interactive walkthrough of theme, language, test mode and modifiers that writes this file. Priority is always: **explicit CLI argument > config file > defaults** — so `fasttyper 10` runs a 10-word test even when `time` is set in the config, and `fasttyper -t 60` overrides a config duration. Available keys and defaults:
 
 | Key | Default | Description |
 | --- | ------- | ----------- |

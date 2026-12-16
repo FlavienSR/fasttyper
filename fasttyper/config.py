@@ -24,7 +24,7 @@ class Config:
             "wpm: {wpm:5.1f}   |   peak: {peak_wpm:5.1f}",
             "raw: {raw_wpm:5.1f}   |   peak: {peak_raw_wpm:5.1f}",
             "acc: {accuracy:5.1f}%  |   words: {correct_words}/{total_words}",
-            "consistency: {consistency:5.1f}%   |   time: {total_seconds:5.1f}s",
+            "consistency: {consistency:5.1f}%  |   time: {total_seconds:5.1f}s",
             "pb: {pb_text}",
             "graph: {graph_text}",
             "worst: {worst_text}",

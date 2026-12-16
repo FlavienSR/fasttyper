@@ -14,6 +14,7 @@ This fork keeps upstream's minimalism and extends it where it mattered to me:
 - scoring ported from Monkeytype's own implementation, so numbers are directly comparable with [monkeytype.com](https://monkeytype.com)
 - highscores saved per category (`-t 15 french` vs `-t 30 french` vs words tests…) with a `fasttyper -H` scoreboard
 - interactive setup (`fasttyper -S`): arrow-key menus with a live theme preview, writes your config file
+- optional word hiding (`visible_words`): show only the current word plus 0-3 upcoming words, monkeytype-style
 
 ## Features
 
@@ -161,6 +162,7 @@ FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional 
 | `highscores_datafile` | `"~/.cache/fasttyper/highscores.json"` | highscores storage |
 | `background` | theme's | terminal background during tests (`false` disables, `"#rrggbb"` forces) |
 | `curses_background` | theme's | 256-color index painted behind the game area (works on every terminal) |
+| `visible_words` | `"all"` | upcoming words shown: `"all"`, `0` (current only), `1`, `2` or `3` |
 | `highscores_limit` | `5` | max rows per section in `fasttyper -H` (`0` = show all) |
 | `summary_datafile` | `"~/.cache/fasttyper/datafile.csv"` | CSV stats export |
 | `stats_template` | `"wpm: {stats.wpm:0.2f}, time: {stats.total_seconds:0.2f}s"` | in-test stats line (timed tests switch to a countdown with your PB unless you set this key) |

@@ -46,6 +46,7 @@ class Config:
         "theme": "default",
         "background": None,
         "curses_background": None,
+        "visible_words": "all",
         "highscores_limit": 5,
     }
 

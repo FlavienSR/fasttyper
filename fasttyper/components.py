@@ -165,6 +165,11 @@ class BufferDependentComponent(BorderWithImprintedStats):
         self.current_word_idx = 0
         self.current_line, self.word_index = 0, 0
 
+        visible_words = config.get("visible_words")
+        self.visible_limit = (
+            None if visible_words in (None, "all") else int(visible_words)
+        )
+
         self.prefered_line = min(self.height - 1, int(((self.height - 1) / 2)))
 
     def set_buffer(self, buffer):
@@ -178,9 +183,18 @@ class BufferDependentComponent(BorderWithImprintedStats):
         self.move(line_nr, 0)
         self._window.clrtoeol()
 
+        base = self.last_hidden_word + sum(
+            [len(line) for line in self.lines[:line_nr]]
+        )
         pos = 0
 
         for i, word in enumerate(self.lines[line_nr]):
+            if (
+                self.visible_limit is not None
+                and base + i > self.current_word_idx + self.visible_limit
+            ):
+                break
+
             for c in word:
                 self.paint_text(line_nr, pos, c[0], self.chtype_mapper[c[1]])
                 pos += 1

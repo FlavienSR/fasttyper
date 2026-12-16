@@ -242,6 +242,20 @@ def _questionnaire(config, raw):
     if sm != current_sm:
         changes["sentence_mode"] = sm
 
+    values = ["all", 0, 1, 2, 3]
+    labels = [
+        "all lines",
+        "current word only",
+        "current + 1 word",
+        "current + 2 words",
+        "current + 3 words",
+    ]
+    current = config.get("visible_words")
+    highlighted = values.index(current) if current in values else 0
+    value = values[_menu("Words visibility:", labels, highlighted)]
+    if value != current:
+        changes["visible_words"] = value
+
     return changes
 
 

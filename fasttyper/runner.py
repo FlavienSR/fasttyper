@@ -95,6 +95,14 @@ def runner():
         action="store",
     )
     parser.add_argument(
+        "-w",
+        "--words",
+        type=int,
+        default=ValueFromConfig("amount"),
+        help="Amount of words, overrides the positional word count and the config amount (no effect with -t)",
+        action="store",
+    )
+    parser.add_argument(
         "-H",
         "--highscores",
         nargs="?",
@@ -264,13 +272,20 @@ def runner():
     if amount is None:
         amount = config.get("amount")
 
+    words_arg = args.words(config) if callable(args.words) else args.words
+    words_given = not callable(args.words)
+    if words_given:
+        if words_arg < 1:
+            parser.error("argument -w/--words: must be at least 1")
+        amount = words_arg
+
     time_limit = args.time(config) if callable(args.time) else args.time
     time_given = not callable(args.time)
 
     words = get_words(language)
 
     timed = time_limit is not None and time_limit > 0
-    if amount_given and not time_given:
+    if (amount_given or words_given) and not time_given:
         timed = False
 
     if timed:

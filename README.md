@@ -56,7 +56,9 @@ pip install -e ./fasttyper
 
 ```bash
 fasttyper                    # 25 words, english
-fasttyper 50 english_1k      # 50 words, monkeytype's english_1k list
+fasttyper -w 10              # 10 words, english
+fasttyper -w 50 english_1k   # 50 words, monkeytype's english_1k list
+fasttyper 50 english_1k      # same, legacy positional form
 fasttyper -t 30              # 30 seconds, english
 fasttyper -t 15 french       # 15 seconds, french
 fasttyper french             # language alone, default 25 words
@@ -72,6 +74,7 @@ Options:
 
 ```
 -t, --time SECONDS             time limit, overrides the word amount
+-w, --words AMOUNT             word count, overrides the positional count and the config amount
 -rc, --random-capitalization   percent of randomly capitalized words
 -rp, --random-punctuation      percent of words with appended punctuation
 -sm, --sentence-mode           uppercase after sentence endings

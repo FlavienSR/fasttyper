@@ -6,6 +6,7 @@ from .settings import run_setup
 from random import choice, random
 import argparse
 import os
+import re
 import sys
 import requests
 import pathlib
@@ -70,6 +71,23 @@ def generate_text(
     return " ".join(chosen_words)
 
 
+GREEN = "\033[32m"
+RESET = "\033[0m"
+
+
+def _green(match):
+    token = match.group(1)
+    return f"{GREEN}-{token}{RESET}"
+
+
+def _colorize_help(text):
+    if not sys.stdout.isatty():
+        return text
+
+    text = re.sub(r"\x1b\[[0-9;]*m(?=-(?:rc|rp)\b)", GREEN, text)
+    return re.sub(r"(?<![\w-])-(rc|rp)\b", _green, text)
+
+
 def runner():
     parser = get_parser(
         epilog="""\
@@ -93,8 +111,8 @@ examples:
         nargs="?",
     )
     parser.add_argument(
-        "--time",
         "-t",
+        "--time",
         type=float,
         default=ValueFromConfig("time"),
         metavar="SECONDS",
@@ -102,8 +120,8 @@ examples:
         action="store",
     )
     parser.add_argument(
-        "--words",
         "-w",
+        "--words",
         type=int,
         default=ValueFromConfig("amount"),
         metavar="COUNT",
@@ -111,8 +129,8 @@ examples:
         action="store",
     )
     parser.add_argument(
-        "--random-capitalization",
         "-rc",
+        "--random-capitalization",
         type=int,
         default=ValueFromConfig("random_capitalization"),
         metavar="PCT",
@@ -120,8 +138,8 @@ examples:
         action="store",
     )
     parser.add_argument(
-        "--random-punctuation",
         "-rp",
+        "--random-punctuation",
         type=int,
         default=ValueFromConfig("random_punctuation"),
         metavar="PCT",
@@ -129,8 +147,8 @@ examples:
         action="store",
     )
     parser.add_argument(
-        "--sentence-mode",
         "-sm",
+        "--sentence-mode",
         default=ValueFromConfig("sentence_mode"),
         help="force uppercase after sentence endings",
         action="store_true",
@@ -152,8 +170,8 @@ examples:
         action="store",
     )
     parser.add_argument(
-        "--highscores",
         "-H",
+        "--highscores",
         nargs="?",
         const=True,
         default=None,
@@ -161,25 +179,29 @@ examples:
         help="print the highscores table and exit; optional filter, 'misc' shows the misc section",
     )
     parser.add_argument(
-        "--stats",
         "-s",
+        "--stats",
         action="store_true",
         help="print lifetime stats with an activity heatmap and exit",
     )
     parser.add_argument(
-        "--theme",
         "-T",
+        "--theme",
         default=ValueFromConfig("theme"),
         metavar="NAME",
         help="color theme name ('list' previews them all)",
         action="store",
     )
     parser.add_argument(
-        "--settings",
         "-S",
+        "--settings",
         action="store_true",
         help="interactive setup wizard: theme, language, test mode, saved to the config",
     )
+
+    if "-h" in sys.argv or "--help" in sys.argv:
+        print(_colorize_help(parser.format_help()), end="")
+        return 0
 
     args = parser.parse_args()
     config = get_config(args.config)

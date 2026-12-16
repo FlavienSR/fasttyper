@@ -104,22 +104,22 @@ def get_parser(epilog=None, formatter_class=None):
         formatter_class=formatter_class or argparse.HelpFormatter,
     )
     parser.add_argument(
-        "--config",
         "-c",
+        "--config",
         metavar="FILE",
         help="configuration file",
         default="~/.config/fasttyper/config.json",
     )
     parser.add_argument(
-        "--unclutter-backspace",
         "-b",
+        "--unclutter-backspace",
         action="store_true",
         help="treat ctrl+backspace as a plain backspace",
         default=ValueFromConfig("unclutter_backspace"),
     )
     parser.add_argument(
-        "--no-cursor",
         "-n",
+        "--no-cursor",
         action="store_true",
         help="hide the cursor",
         default=ValueFromConfig("no_cursor"),

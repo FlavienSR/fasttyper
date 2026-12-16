@@ -19,11 +19,27 @@ class RuntimeConfig:
     TEXT = "text"
     TIME = "time"
 
-    def __init__(self, words=None, language=None, mode=None, time=None):
+    def __init__(
+        self,
+        words=None,
+        language=None,
+        mode=None,
+        time=None,
+        random_capitalization=None,
+        random_punctuation=None,
+        sentence_mode=None,
+        punctuation=None,
+        sentence_ending=None,
+    ):
         self.words = words
         self.language = language
         self.mode = mode
         self.time = time
+        self.random_capitalization = random_capitalization
+        self.random_punctuation = random_punctuation
+        self.sentence_mode = sentence_mode
+        self.punctuation = punctuation
+        self.sentence_ending = sentence_ending
 
 
 def get_config(config_path):

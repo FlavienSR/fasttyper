@@ -4,6 +4,11 @@ import pathlib
 from datetime import datetime
 
 
+def _modifier(runtime_config, config, name):
+    value = getattr(runtime_config, name, None)
+    return config.get(name) if value is None else value
+
+
 def category_key(config, runtime_config):
     mode = runtime_config.mode
 
@@ -21,14 +26,14 @@ def category_key(config, runtime_config):
         ("random_punctuation", 0),
         ("sentence_mode", False),
     ):
-        value = config.get(name)
+        value = _modifier(runtime_config, config, name)
         if value != default:
             key += f" {name}={value}"
 
-    if config.get("random_punctuation"):
-        key += f" punctuation={config.get('punctuation')}"
-    if config.get("sentence_mode"):
-        key += f" sentence_ending={config.get('sentence_ending')}"
+    if _modifier(runtime_config, config, "random_punctuation"):
+        key += f" punctuation={_modifier(runtime_config, config, 'punctuation')}"
+    if _modifier(runtime_config, config, "sentence_mode"):
+        key += f" sentence_ending={_modifier(runtime_config, config, 'sentence_ending')}"
 
     return key
 

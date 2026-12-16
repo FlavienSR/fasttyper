@@ -203,7 +203,9 @@ examples:
     )
 
     if "-h" in sys.argv or "--help" in sys.argv:
-        print(_colorize_help(parser.format_help()), end="")
+        help_text = parser.format_help()
+        head, separator, tail = help_text.partition("examples:")
+        print(_colorize_help(head) + separator + tail, end="")
         return 0
 
     args = parser.parse_args()

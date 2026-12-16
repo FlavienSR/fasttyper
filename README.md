@@ -30,7 +30,7 @@ This fork keeps upstream's minimalism and extends it where it mattered to me:
 - **CSV stats export** — every finished test appends to `~/.cache/fasttyper/datafile.csv`
 - **Text modes** — type a file (`python3 -m fasttyper file.txt`) or pipe anything in (`shuf -n20 /usr/share/dict/words | python3 -m fasttyper`)
 - **Text shaping** — random capitalization, random punctuation, sentence mode
-- **Themes** — 7 built-in color themes (`dracula`, `nord`, `gruvbox`, `solarized`, `hacker`, `mono`), previewable with `fasttyper -T list`, set with `-T` or `"theme"` in the config; each theme also sets the terminal background while a test runs (disable with `"background": false`, or force any color with `"background": "#rrggbb"`)
+- **Themes** — 23 built-in color themes inspired by Monkeytype and OpenCode (`dracula`, `nord`, `gruvbox`, `solarized`, `hacker`, `mono`, `serika`, `monokai`, `tokyonight`, `catppuccin`, `rosepine`, `kanagawa`, `everforest`, `onedark`, `synthwave84`, `nightfox`, `ayu`, `abyss`, `vercel`, `zenburn`, `paper`, `solarized_light`…), previewable with `fasttyper -T list`, set with `-T` or `"theme"` in the config; each theme also sets the terminal background while a test runs (disable with `"background": false`, or force any color with `"background": "#rrggbb"`)
 
 ## Prerequisites
 

@@ -4,6 +4,7 @@ from .highscores import load_highscores, render_highscores
 from .report import render_session, render_stats
 from .settings import run_setup
 from random import choice, random
+import argparse
 import os
 import sys
 import requests
@@ -70,102 +71,114 @@ def generate_text(
 
 
 def runner():
-    parser = get_parser()
-
-    parser.add_argument(
-        "amount",
-        type=str,
-        default=ValueFromConfig("amount"),
-        help="Amount of words or language name",
-        nargs="?",
+    parser = get_parser(
+        epilog="""\
+examples:
+  fasttyper -w 10               10-word test
+  fasttyper -t 30 french        30-second test in french
+  fasttyper -w 25 -rc 50        25 words, half of them capitalized
+  fasttyper -T list             preview the color themes
+  fasttyper -S                  interactive setup wizard
+  fasttyper -H                  highscores ('fasttyper -H misc' shows the misc section)
+  fasttyper -s                  lifetime stats and activity heatmap
+""",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
+
     parser.add_argument(
         "language",
         type=str,
         default=ValueFromConfig("language"),
-        help="Language",
+        help="language (word list) to use, fetched from monkeytype on first use",
         nargs="?",
     )
     parser.add_argument(
-        "-t",
         "--time",
+        "-t",
         type=float,
         default=ValueFromConfig("time"),
-        help="Time limit of the test in seconds; a word count on the command line takes precedence over the config time",
+        metavar="SECONDS",
+        help="time limit of the test in seconds, overrides the config time",
         action="store",
     )
     parser.add_argument(
-        "-w",
         "--words",
+        "-w",
         type=int,
         default=ValueFromConfig("amount"),
-        help="Amount of words, overrides the positional word count and the config amount (no effect with -t)",
+        metavar="COUNT",
+        help="word count of the test, overrides the config amount (no effect with --time)",
         action="store",
     )
     parser.add_argument(
-        "-H",
-        "--highscores",
-        nargs="?",
-        const=True,
-        default=None,
-        metavar="FILTER",
-        help="Show highscores (time/words; add 'misc' for the misc section), optionally filtered by a substring",
-    )
-    parser.add_argument(
-        "-s",
-        "--stats",
-        action="store_true",
-        help="Show overall typing stats and activity heatmap, then exit",
-    )
-    parser.add_argument(
-        "-T",
-        "--theme",
-        default=ValueFromConfig("theme"),
-        help="Color theme name ('list' previews them all)",
-        action="store",
-    )
-    parser.add_argument(
-        "-S",
-        "--settings",
-        action="store_true",
-        help="Interactive setup wizard: theme, language, test mode, then save the config",
-    )
-    parser.add_argument(
-        "-rc",
         "--random-capitalization",
+        "-rc",
         type=int,
         default=ValueFromConfig("random_capitalization"),
-        help="Percent of randomally capitalized words",
+        metavar="PCT",
+        help="percent of words randomly capitalized",
         action="store",
     )
     parser.add_argument(
-        "-rp",
         "--random-punctuation",
+        "-rp",
         type=int,
         default=ValueFromConfig("random_punctuation"),
-        help="Percent of words that will have randomally appender punctuation at the end",
+        metavar="PCT",
+        help="percent of words with a random punctuation appended",
         action="store",
     )
     parser.add_argument(
-        "-sm",
         "--sentence-mode",
+        "-sm",
         default=ValueFromConfig("sentence_mode"),
-        help="Forces uppercase after sentence ending characters like dot or question mark and at the beggining of text",
+        help="force uppercase after sentence endings",
         action="store_true",
     )
     parser.add_argument(
         "--punctuation",
         type=str,
         default=ValueFromConfig("punctuation"),
-        help="List of all punctuation characters",
+        metavar="CHARS",
+        help="punctuation characters used by --random-punctuation",
         action="store",
     )
     parser.add_argument(
         "--sentence-ending",
         type=str,
         default=ValueFromConfig("sentence_ending"),
-        help="List of all punctuation characters that end sentence",
+        metavar="CHARS",
+        help="characters that end a sentence in --sentence-mode",
         action="store",
+    )
+    parser.add_argument(
+        "--highscores",
+        "-H",
+        nargs="?",
+        const=True,
+        default=None,
+        metavar="FILTER",
+        help="print the highscores table and exit; optional filter, 'misc' shows the misc section",
+    )
+    parser.add_argument(
+        "--stats",
+        "-s",
+        action="store_true",
+        help="print lifetime stats with an activity heatmap and exit",
+    )
+    parser.add_argument(
+        "--theme",
+        "-T",
+        default=ValueFromConfig("theme"),
+        metavar="NAME",
+        help="color theme name ('list' previews them all)",
+        action="store",
+    )
+    parser.add_argument(
+        "--settings",
+        "-S",
+        action="store_true",
+        help="interactive setup wizard: theme, language, test mode, saved to the config",
     )
 
     args = parser.parse_args()
@@ -254,29 +267,21 @@ def runner():
         if callable(args.sentence_ending)
         else args.sentence_ending
     )
-    amount = args.amount(config) if callable(args.amount) else args.amount
     language = args.language(config) if callable(args.language) else args.language
     language_given = not callable(args.language)
-    amount_given = not callable(args.amount)
 
-    if amount is not None and not isinstance(amount, int):
-        if str(amount).lstrip("-").isdigit():
-            amount = int(amount)
-        elif not language_given:
-            language = amount
-            amount = None
-            amount_given = False
-        else:
-            parser.error(f"argument amount: invalid int value: '{amount}'")
+    if language_given and str(language).lstrip("-").isdigit():
+        parser.error(
+            "the positional argument is a language; use --words/-w for the word count"
+        )
 
-    if amount is None:
-        amount = config.get("amount")
+    amount = config.get("amount")
 
     words_arg = args.words(config) if callable(args.words) else args.words
     words_given = not callable(args.words)
     if words_given:
         if words_arg < 1:
-            parser.error("argument -w/--words: must be at least 1")
+            parser.error("argument --words/-w: must be at least 1")
         amount = words_arg
 
     time_limit = args.time(config) if callable(args.time) else args.time
@@ -285,7 +290,7 @@ def runner():
     words = get_words(language)
 
     timed = time_limit is not None and time_limit > 0
-    if (amount_given or words_given) and not time_given:
+    if words_given and not time_given:
         timed = False
 
     if timed:

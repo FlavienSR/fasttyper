@@ -17,7 +17,7 @@ This fork keeps upstream's minimalism and extends it where it mattered to me:
 
 ## Features
 
-- **Word tests** — `fasttyper 50 english_1k`, or just `fasttyper french` (language alone works)
+- **Word tests** — `fasttyper -w 50 english_1k`, or just `fasttyper french` (language alone works)
 - **Timed tests** — `fasttyper -t 30 french`: live countdown, automatic stop, summary and stats export behave exactly like word tests
 - **Monkeytype scoring** — whole-word credit (one fault voids the word), correct prefix of an unfinished word counts in timed mode, raw rebuilt from word structure so `raw == wpm` at 100% accuracy
 - **Per-second burst peaks** — `peak` is the best 1-second window of the session (net and raw), like the highest point of Monkeytype's graph
@@ -58,7 +58,6 @@ pip install -e ./fasttyper
 fasttyper                    # 25 words, english
 fasttyper -w 10              # 10 words, english
 fasttyper -w 50 english_1k   # 50 words, monkeytype's english_1k list
-fasttyper 50 english_1k      # same, legacy positional form
 fasttyper -t 30              # 30 seconds, english
 fasttyper -t 15 french       # 15 seconds, french
 fasttyper french             # language alone, default 25 words
@@ -74,7 +73,7 @@ Options:
 
 ```
 -t, --time SECONDS             time limit, overrides the word amount
--w, --words AMOUNT             word count, overrides the positional count and the config amount
+-w, --words COUNT              word count, overrides the config amount (no effect with -t)
 -rc, --random-capitalization   percent of randomly capitalized words
 -rp, --random-punctuation      percent of words with appended punctuation
 -sm, --sentence-mode           uppercase after sentence endings
@@ -152,7 +151,7 @@ session: 5 tests in 2m 40s | avg wpm 91.2 | best 110.6 (time 15 french)
 
 ## Configuration
 
-FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional — pass another file with `-c`). Run `fasttyper -S` for an interactive walkthrough of theme, language, test mode and modifiers that writes this file. Priority is always: **explicit CLI argument > config file > defaults** — so `fasttyper 10` runs a 10-word test even when `time` is set in the config, and `fasttyper -t 60` overrides a config duration. Available keys and defaults:
+FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional — pass another file with `-c`). Run `fasttyper -S` for an interactive walkthrough of theme, language, test mode and modifiers that writes this file. Priority is always: **explicit CLI argument > config file > defaults** — so `fasttyper -w 10` runs a 10-word test even when `time` is set in the config, and `fasttyper -t 60` overrides a config duration. Available keys and defaults:
 
 | Key | Default | Description |
 | --- | ------- | ----------- |

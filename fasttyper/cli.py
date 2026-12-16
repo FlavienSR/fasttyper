@@ -98,8 +98,11 @@ def initialize(
     application.exit()
 
 
-def get_parser():
-    parser = argparse.ArgumentParser()
+def get_parser(epilog=None, formatter_class=None):
+    parser = argparse.ArgumentParser(
+        epilog=epilog,
+        formatter_class=formatter_class or argparse.HelpFormatter,
+    )
     parser.add_argument(
         "--config",
         "-c",
@@ -111,14 +114,14 @@ def get_parser():
         "--unclutter-backspace",
         "-b",
         action="store_true",
-        help="unclutter backspace, when it raises ctrl+backspace instead",
+        help="treat ctrl+backspace as a plain backspace",
         default=ValueFromConfig("unclutter_backspace"),
     )
     parser.add_argument(
         "--no-cursor",
         "-n",
         action="store_true",
-        help="disable cursos",
+        help="hide the cursor",
         default=ValueFromConfig("no_cursor"),
     )
     return parser

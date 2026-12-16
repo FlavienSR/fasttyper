@@ -121,13 +121,23 @@ words 25 english
 time 30 english sentence_mode=True
 ```
 
-Records live in `~/.cache/fasttyper/highscores.json` (path configurable via `highscores_datafile`), the record is shown **live in the stats line while you type** (`pb: 94.0`), the beaten record is announced on the end screen (`pb: new highscore! 94.0 wpm (old 93.8)`), and `fasttyper -H` prints the full table (`fasttyper -H french` filters it):
+Records live in `~/.cache/fasttyper/highscores.json` (path configurable via `highscores_datafile`), the record is shown **live in the stats line while you type** (`pb: 94.0`), the beaten record is announced on the end screen (`pb: new highscore! 94.0 wpm (old 93.8)`), and `fasttyper -H` prints the full table (`fasttyper -H french` filters it), grouped into three sections — `time` (15/30/60/120 s), `words` (10/25/50/100) and `misc` (anything else: other durations/amounts, text mode, modifier variants like punctuation):
 
 ```
+time
 category             wpm     acc     raw  date
 -----------------------------------------------------
 time 15 french     110.6   100.0   111.4  2026-11-27T15:52
+
+words
+category             wpm     acc     raw  date
+-----------------------------------------------------
 words 25 french    102.6    94.9   125.0  2026-11-27T16:03
+
+misc
+category             wpm     acc     raw  date
+-----------------------------------------------------
+words 3 french     177.7   100.0   177.7  2026-12-10T15:28
 ```
 
 When you exit after a run of tests, a session line wraps it up:

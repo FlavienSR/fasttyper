@@ -85,20 +85,73 @@ def highscore_text(result):
     return f"highscore: {best:.1f} wpm"
 
 
+STANDARD_TIME = (15, 30, 60, 120)
+STANDARD_WORDS = (10, 25, 50, 100)
+
+
+def categorize(key):
+    parts = key.split(" ")
+
+    if len(parts) == 3:
+        mode, scope, _ = parts
+        if mode == "time":
+            try:
+                if int(scope) in STANDARD_TIME:
+                    return "time"
+            except ValueError:
+                pass
+        elif mode == "words":
+            try:
+                if int(scope) in STANDARD_WORDS:
+                    return "words"
+            except ValueError:
+                pass
+
+    return "misc"
+
+
+def _scope_sort_key(key):
+    parts = key.split(" ")
+    try:
+        scope = int(parts[1]) if len(parts) > 1 else 0
+    except ValueError:
+        scope = 0
+    language = parts[2] if len(parts) > 2 else ""
+    return scope, language
+
+
 def render_highscores(highscores):
     if not highscores:
         return "no highscores yet"
 
-    width = max(len(key) for key in highscores)
-    lines = [
-        f"{'category':<{width}}  {'wpm':>7} {'acc':>7} {'raw':>7}  date",
-        "-" * (width + 38),
-    ]
+    groups = {"time": [], "words": [], "misc": []}
+    for key, entry in highscores.items():
+        groups[categorize(key)].append((key, entry))
 
-    for key, entry in sorted(highscores.items()):
-        lines.append(
-            f"{key:<{width}}  {entry.get('wpm', 0):>7.1f} {entry.get('acc', 0):>7.1f}"
-            f" {entry.get('raw_wpm', 0):>7.1f}  {entry.get('date', '')[:16]}"
-        )
+    width = max(len(key) for key in highscores)
+    lines = []
+
+    for section in ("time", "words", "misc"):
+        entries = groups[section]
+        if not entries:
+            continue
+
+        if lines:
+            lines.append("")
+
+        lines.append(section)
+        lines.append(f"{'category':<{width}}  {'wpm':>7} {'acc':>7} {'raw':>7}  date")
+        lines.append("-" * (width + 38))
+
+        if section == "misc":
+            entries.sort(key=lambda item: item[0].lower())
+        else:
+            entries.sort(key=lambda item: _scope_sort_key(item[0]))
+
+        for key, entry in entries:
+            lines.append(
+                f"{key:<{width}}  {entry.get('wpm', 0):>7.1f} {entry.get('acc', 0):>7.1f}"
+                f" {entry.get('raw_wpm', 0):>7.1f}  {entry.get('date', '')[:16]}"
+            )
 
     return "\n".join(lines)

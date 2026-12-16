@@ -43,8 +43,12 @@ class Interface:
             else:
                 background = 7 if light else 0
 
+        max_pair_number = curses.A_COLOR >> 8
+
         for i in range(0, curses.COLORS):
-            self.max_color = i + 1
+            if i + 1 > max_pair_number:
+                break
+
             try:
                 if background is None:
                     curses.init_pair(i + 1, i, -1)
@@ -52,6 +56,8 @@ class Interface:
                     curses.init_pair(i + 1, i, background)
             except Exception:
                 break
+
+            self.max_color = i
 
         if background is not None:
             self.background_pair = curses.color_pair(
@@ -75,7 +81,7 @@ class Interface:
         if not self.colors:
             return 0
 
-        return color % self.max_color
+        return min(color, self.max_color) % (self.max_color + 1)
 
     def input_window(self, components):
         for component in components:

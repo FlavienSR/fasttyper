@@ -12,10 +12,11 @@ setup(
     version="2.4.2",
     author="Piotr Domanski",
     author_email="pi.domanski@gmail.com",
-    description="Minimalistic typing exercise",
+    maintainer="FlavienSR",
+    url="https://github.com/FlavienSR/fasttyper",
+    description="Minimalistic terminal typing test",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/ickyicky/fasttyper",
     classifiers=[
         "Programming Language :: Python :: 3",
         "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",

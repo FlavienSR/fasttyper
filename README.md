@@ -1,14 +1,14 @@
-# FastTyper (fork)
+# FastTyper
 
-[![](doc/demo.gif)](https://github.com/ickyicky/fasttyper)
+![](doc/demo.gif)
 
-A minimalistic terminal typing test — and an enhanced fork of [ickyicky/fasttyper](https://github.com/ickyicky/fasttyper) adding **timed tests**, **Monkeytype-compatible scoring** and **per-category highscores**.
+A minimalistic terminal typing test with **timed tests**, **Monkeytype-compatible scoring** and **per-category highscores**.
 
 ## Description
 
 FastTyper runs typing exercises in your terminal: it shows text, tracks every keystroke, and prints a summary with your speed, accuracy and words. Words come from [Monkeytype's](https://github.com/Miodec/monkeytype) word lists (cached in `~/.cache/fasttyper/`), or from your own files and pipes.
 
-This fork keeps upstream's minimalism and extends it where it mattered to me:
+FastTyper stays deliberately minimal and adds what matters in practice:
 
 - timed tests (`-t 30`) with a live countdown, not only word counts
 - scoring ported from Monkeytype's own implementation, so numbers are directly comparable with [monkeytype.com](https://monkeytype.com)
@@ -31,7 +31,7 @@ This fork keeps upstream's minimalism and extends it where it mattered to me:
 - **CSV stats export** — every finished test appends to `~/.cache/fasttyper/datafile.csv`
 - **Text modes** — type a file (`python3 -m fasttyper file.txt`) or pipe anything in (`shuf -n20 /usr/share/dict/words | python3 -m fasttyper`)
 - **Text shaping** — random capitalization, random punctuation, sentence mode
-- **Themes** — 23 built-in color themes inspired by Monkeytype and OpenCode (`dracula`, `nord`, `gruvbox`, `solarized`, `hacker`, `mono`, `serika`, `monokai`, `tokyonight`, `catppuccin`, `rosepine`, `kanagawa`, `everforest`, `onedark`, `synthwave84`, `nightfox`, `ayu`, `abyss`, `vercel`, `zenburn`, `paper`, `solarized_light`…), previewable with `fasttyper -T list`, set with `-T` or `"theme"` in the config; each theme also sets the terminal background while a test runs (disable with `"background": false`, or force any color with `"background": "#rrggbb"`) and paints the game area itself, so light themes stay readable even on terminals that ignore background changes
+- **Themes** — 23 built-in color themes (`dracula`, `nord`, `gruvbox`, `solarized`, `hacker`, `mono`, `serika`, `monokai`, `tokyonight`, `catppuccin`, `rosepine`, `kanagawa`, `everforest`, `onedark`, `synthwave84`, `nightfox`, `ayu`, `abyss`, `vercel`, `zenburn`, `paper`, `solarized_light`…), previewable with `fasttyper -T list`, set with `-T` or `"theme"` in the config; each theme also sets the terminal background while a test runs (disable with `"background": false`, or force any color with `"background": "#rrggbb"`) and paints the game area itself, so light themes stay readable even on terminals that ignore background changes
 
 ## Prerequisites
 
@@ -39,8 +39,6 @@ This fork keeps upstream's minimalism and extends it where it mattered to me:
 - A terminal with curses support
 
 ## Installation
-
-From the fork:
 
 ```bash
 pip install git+https://github.com/FlavienSR/fasttyper.git
@@ -166,22 +164,22 @@ FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional 
 | `highscores_limit` | `5` | max rows per section in `fasttyper -H` (`0` = show all) |
 | `summary_datafile` | `"~/.cache/fasttyper/datafile.csv"` | CSV stats export |
 | `stats_template` | `"wpm: {stats.wpm:0.2f}, time: {stats.total_seconds:0.2f}s"` | in-test stats line (timed tests switch to a countdown with your PB unless you set this key) |
-| `user_input_valid_color` | `3` | terminal color of valid input |
-| `user_input_invalid_color` | `2` | terminal color of invalid input |
-| `reference_text_color` | `9` | terminal color of the text to type |
-| `stats_color` | `5` | terminal color of the in-test stats line |
+| `user_input_valid_color` | `2` | terminal color of valid input |
+| `user_input_invalid_color` | `1` | terminal color of invalid input |
+| `reference_text_color` | `8` | terminal color of the text to type |
+| `stats_color` | `4` | terminal color of the in-test stats line |
 | `stats_position` | `"top"` | `top` or bottom border for the stats line |
 | `top_margin_percentage` | `40` | vertical position of the text box |
 | `left_margin_percentage` | `35` | horizontal margins of the text box |
 | `min_width` | `80` | minimum text box width |
 | `lines_on_screen` | `3` | text lines displayed |
 | `border` | `1` | draw the in-test border |
-| `logo` / `logo_color` | `" ~ FastTyper ~ "` / `8` | summary header |
-| `summary_template` | see below | end-screen lines (add `pb: {pb_text}` to show the highscore line) |
-| `summary_lines` | `5` | end-screen box height |
+| `logo` / `logo_color` | `" ~ FastTyper ~ "` / `7` | summary header |
+| `summary_template` | end-screen lines: wpm/raw/acc/consistency + `pb: {pb_text}`, `graph: {graph_text}`, `worst: {worst_text}` | end-screen lines (add `pb: {pb_text}` to show the highscore line) |
+| `summary_lines` | `7` | end-screen box height |
 | `summary_centered` | `true` | center the summary lines |
-| `summary_color` / `summary_border` | `9` / `0` | summary style |
-| `resume_text` / `resume_text_color` | `" press <Tab> to continue, <Ctrl>C to exit "` / `9` | hint on the summary border |
+| `summary_color` / `summary_border` | `8` / `0` | summary style |
+| `resume_text` / `resume_text_color` | `" press <Tab> to continue, <Ctrl>C to exit "` / `8` | hint on the summary border |
 | `random_capitalization` | `0` | percent of capitalized words |
 | `random_punctuation` | `0` | percent of words with punctuation |
 | `punctuation` | `",.?!;:"` | punctuation pool |
@@ -189,7 +187,7 @@ FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional 
 | `sentence_ending` | `".?!"` | sentence-ending characters |
 | `no_cursor` | `false` | hide the cursor |
 | `unclutter_backspace` | `false` | swap backspace handling |
-| `theme` | `"default"` | color theme: `default`, `dracula`, `nord`, `gruvbox`, `solarized`, `hacker`, `mono` — individual colors below override the theme |
+| `theme` | `"default"` | color theme (`fasttyper -T list` previews all 23) — individual colors below override the theme |
 
 Color themes only set display colors; any explicit color key beats the theme. Priority: defaults < theme < user config < CLI.
 
@@ -217,14 +215,14 @@ pip install -e ./fasttyper
 python3 -m fasttyper --help
 ```
 
-The package is a handful of small modules: `runner.py` (CLI + text generation), `buffer.py` (typing state, scoring), `stats.py` (metrics, bursts, consistency, CSV), `application.py` (lifecycle, highscore update), `interface.py` / `components.py` (curses rendering), `highscores.py` (categories, storage, rendering), `report.py` (global stats, heatmap, session summary).
+The package is a handful of small modules: `runner.py` (CLI + text generation), `buffer.py` (typing state, scoring), `stats.py` (metrics, bursts, consistency, CSV), `application.py` (lifecycle, highscore update), `interface.py` / `components.py` (curses rendering), `themes.py` (color themes, terminal background), `settings.py` (setup wizard), `highscores.py` (categories, storage, rendering), `report.py` (global stats, heatmap, session summary).
 
 ## Contributing
 
-Issues and PRs are welcome on [FlavienSR/fasttyper](https://github.com/FlavienSR/fasttyper). For changes that belong upstream, this fork keeps the fork network intact — open your PR against [ickyicky/fasttyper](https://github.com/ickyicky/fasttyper) from here.
+Issues and PRs are welcome on [FlavienSR/fasttyper](https://github.com/FlavienSR/fasttyper).
 
 ## Credits & License
 
-Original [fasttyper](https://github.com/ickyicky/fasttyper) by [Piotr Domanski](https://github.com/ickyicky) — all the base architecture and the demo above are his. Word lists come from [Monkeytype](https://github.com/Miodec/monkeytype). Score algorithms ported from Monkeytype's source.
+FastTyper is based on [fasttyper](https://github.com/ickyicky/fasttyper) by [Piotr Domanski](https://github.com/ickyicky) — the base architecture and the demo above are his. Word lists come from [Monkeytype](https://github.com/Miodec/monkeytype). Score algorithms ported from Monkeytype's source.
 
 Licensed under the [GNU GPL v3](LICENSE), like the original project.

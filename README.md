@@ -121,7 +121,7 @@ words 25 english
 time 30 english sentence_mode=True
 ```
 
-Records live in `~/.cache/fasttyper/highscores.json` (path configurable via `highscores_datafile`), the record is shown **live in the stats line while you type** (`pb: 94.0`), the beaten record is announced on the end screen (`pb: new highscore! 94.0 wpm (old 93.8)`), and `fasttyper -H` prints the full table (`fasttyper -H french` filters it), grouped into three sections — `time` (15/30/60/120 s), `words` (10/25/50/100) and `misc` (anything else: other durations/amounts, text mode, modifier variants like punctuation):
+Records live in `~/.cache/fasttyper/highscores.json` (path configurable via `highscores_datafile`), the record is shown **live in the stats line while you type** (`pb: 94.0`), the beaten record is announced on the end screen (`pb: new highscore! 94.0 wpm (old 93.8)`), and `fasttyper -H` prints the table (`fasttyper -H french` filters it), grouped into three sections — `time` (15/30/60/120 s), `words` (10/25/50/100) and `misc` (anything else: other durations/amounts, text mode, modifier variants like punctuation):
 
 ```
 time
@@ -140,6 +140,8 @@ category             wpm     acc     raw  date
 words 3 french     177.7   100.0   177.7  2026-12-10T15:28
 ```
 
+Sections are sorted by wpm (best first) and capped to the top 5 per section — a `+ N autres` line tells you when entries are hidden. `fasttyper -H <filter>` always shows every match, and `highscores_limit` (default `5`, `0` = unlimited) changes the cap.
+
 When you exit after a run of tests, a session line wraps it up:
 
 ```
@@ -156,6 +158,7 @@ FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional 
 | `time` | `null` | default time limit in seconds — a word count on the command line takes precedence, `-t` overrides it |
 | `language` | `"english"` | default word list |
 | `highscores_datafile` | `"~/.cache/fasttyper/highscores.json"` | highscores storage |
+| `highscores_limit` | `5` | max rows per section in `fasttyper -H` (`0` = show all) |
 | `summary_datafile` | `"~/.cache/fasttyper/datafile.csv"` | CSV stats export |
 | `stats_template` | `"wpm: {stats.wpm:0.2f}, time: {stats.total_seconds:0.2f}s"` | in-test stats line (timed tests switch to a countdown with your PB unless you set this key) |
 | `user_input_valid_color` | `3` | terminal color of valid input |

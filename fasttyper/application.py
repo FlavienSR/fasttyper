@@ -10,7 +10,7 @@ class Application:
         self.buffer = buffer
         self.config = config
         self.silent_exit = False
-        self.time_limit = config.get("time")
+        self.time_limit = buffer.stats.runtime_config.time
         self.highscore = None
         self.session_records = session_records if session_records is not None else []
         self.buffer.stats.pb_wpm = self.lookup_highscore()

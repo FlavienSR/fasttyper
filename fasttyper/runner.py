@@ -157,6 +157,7 @@ def runner():
 
     if args.highscores:
         highscores = load_highscores(config.get("highscores_datafile"))
+        limit = config.get("highscores_limit")
         if args.highscores is not True:
             needle = args.highscores.lower()
             highscores = {
@@ -164,7 +165,8 @@ def runner():
                 for key, entry in highscores.items()
                 if needle in key.lower()
             }
-        print(render_highscores(highscores))
+            limit = None
+        print(render_highscores(highscores, limit=limit))
         return 0
 
     if args.stats:
@@ -251,7 +253,6 @@ def runner():
         timed = False
 
     if timed:
-        config.configmap["time"] = time_limit
         config.configmap.setdefault(
             "stats_template",
             "wpm: {stats.wpm:0.2f}, time left: {stats.remaining_seconds:0.0f}s, {stats.pb_short}",

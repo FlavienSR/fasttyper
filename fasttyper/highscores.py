@@ -115,17 +115,7 @@ def categorize(key):
     return "misc"
 
 
-def _scope_sort_key(key):
-    parts = key.split(" ")
-    try:
-        scope = int(parts[1]) if len(parts) > 1 else 0
-    except ValueError:
-        scope = 0
-    language = parts[2] if len(parts) > 2 else ""
-    return scope, language
-
-
-def render_highscores(highscores):
+def render_highscores(highscores, limit=5):
     if not highscores:
         return "no highscores yet"
 
@@ -133,30 +123,33 @@ def render_highscores(highscores):
     for key, entry in highscores.items():
         groups[categorize(key)].append((key, entry))
 
-    width = max(len(key) for key in highscores)
     lines = []
 
     for section in ("time", "words", "misc"):
-        entries = groups[section]
+        entries = sorted(
+            groups[section],
+            key=lambda item: (-item[1].get("wpm", 0), item[0]),
+        )
         if not entries:
             continue
 
         if lines:
             lines.append("")
 
+        width = max(len(key) for key, _ in entries)
         lines.append(section)
         lines.append(f"{'category':<{width}}  {'wpm':>7} {'acc':>7} {'raw':>7}  date")
         lines.append("-" * (width + 38))
 
-        if section == "misc":
-            entries.sort(key=lambda item: item[0].lower())
-        else:
-            entries.sort(key=lambda item: _scope_sort_key(item[0]))
-
-        for key, entry in entries:
+        shown = entries[: limit or None]
+        for key, entry in shown:
             lines.append(
                 f"{key:<{width}}  {entry.get('wpm', 0):>7.1f} {entry.get('acc', 0):>7.1f}"
                 f" {entry.get('raw_wpm', 0):>7.1f}  {entry.get('date', '')[:16]}"
             )
+
+        hidden = len(entries) - len(shown)
+        if hidden > 0:
+            lines.append(f"+ {hidden} autres (tout voir : fasttyper -H <mot-cle>)")
 
     return "\n".join(lines)

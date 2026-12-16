@@ -44,6 +44,7 @@ class Config:
         "no_cursor": False,
         "unclutter_backspace": False,
         "theme": "default",
+        "highscores_limit": 5,
     }
 
     def __init__(self, configmap):

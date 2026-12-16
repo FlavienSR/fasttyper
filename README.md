@@ -131,12 +131,12 @@ Records live in `~/.cache/fasttyper/highscores.json` (path configurable via `hig
 time
 category             wpm     acc     raw  date
 -----------------------------------------------------
-time 15 french     110.6   100.0   111.4  2026-11-27T15:52
+time 15 french     110.6  100.0%  111.4  27/11/2026 15h52
 
 words
 category             wpm     acc     raw  date
 -----------------------------------------------------
-words 25 french    102.6    94.9   125.0  2026-11-27T16:03
+words 25 french    102.6   94.9%  125.0  27/11/2026 16h03
 ```
 
 Sections are sorted by wpm (best first) and capped to the top 5 per section — a `+ N autres` line tells you when entries are hidden. `fasttyper -H misc` shows the misc section, `fasttyper -H <filter>` always shows every matching key, and `highscores_limit` (default `5`, `0` = unlimited) changes the cap.

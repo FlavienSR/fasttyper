@@ -159,6 +159,13 @@ def categorize(key):
     return "misc"
 
 
+def _format_date(raw):
+    try:
+        return datetime.fromisoformat(raw).strftime("%d/%m/%Y %Hh%M")
+    except (TypeError, ValueError):
+        return (raw or "")[:16]
+
+
 def render_highscores(highscores, limit=5, sections=("time", "words", "misc")):
     if not highscores:
         return "no highscores yet"
@@ -183,13 +190,13 @@ def render_highscores(highscores, limit=5, sections=("time", "words", "misc")):
         width = max(len(key) for key, _ in entries)
         lines.append(section)
         lines.append(f"{'category':<{width}}  {'wpm':>7} {'acc':>7} {'raw':>7}  date")
-        lines.append("-" * (width + 38))
+        lines.append("-" * (width + 43))
 
         shown = entries[: limit or None]
         for key, entry in shown:
             lines.append(
-                f"{key:<{width}}  {entry.get('wpm', 0):>7.1f} {entry.get('acc', 0):>7.1f}"
-                f" {entry.get('raw_wpm', 0):>7.1f}  {entry.get('date', '')[:16]}"
+                f"{key:<{width}}  {entry.get('wpm', 0):>7.1f} {entry.get('acc', 0):>6.1f}%"
+                f" {entry.get('raw_wpm', 0):>7.1f}  {_format_date(entry.get('date'))}"
             )
 
         hidden = len(entries) - len(shown)

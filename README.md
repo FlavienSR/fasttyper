@@ -30,7 +30,7 @@ This fork keeps upstream's minimalism and extends it where it mattered to me:
 - **CSV stats export** — every finished test appends to `~/.cache/fasttyper/datafile.csv`
 - **Text modes** — type a file (`python3 -m fasttyper file.txt`) or pipe anything in (`shuf -n20 /usr/share/dict/words | python3 -m fasttyper`)
 - **Text shaping** — random capitalization, random punctuation, sentence mode
-- **Themes** — 23 built-in color themes inspired by Monkeytype and OpenCode (`dracula`, `nord`, `gruvbox`, `solarized`, `hacker`, `mono`, `serika`, `monokai`, `tokyonight`, `catppuccin`, `rosepine`, `kanagawa`, `everforest`, `onedark`, `synthwave84`, `nightfox`, `ayu`, `abyss`, `vercel`, `zenburn`, `paper`, `solarized_light`…), previewable with `fasttyper -T list`, set with `-T` or `"theme"` in the config; each theme also sets the terminal background while a test runs (disable with `"background": false`, or force any color with `"background": "#rrggbb"`)
+- **Themes** — 23 built-in color themes inspired by Monkeytype and OpenCode (`dracula`, `nord`, `gruvbox`, `solarized`, `hacker`, `mono`, `serika`, `monokai`, `tokyonight`, `catppuccin`, `rosepine`, `kanagawa`, `everforest`, `onedark`, `synthwave84`, `nightfox`, `ayu`, `abyss`, `vercel`, `zenburn`, `paper`, `solarized_light`…), previewable with `fasttyper -T list`, set with `-T` or `"theme"` in the config; each theme also sets the terminal background while a test runs (disable with `"background": false`, or force any color with `"background": "#rrggbb"`) and paints the game area itself, so light themes stay readable even on terminals that ignore background changes
 
 ## Prerequisites
 
@@ -160,6 +160,7 @@ FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional 
 | `language` | `"english"` | default word list |
 | `highscores_datafile` | `"~/.cache/fasttyper/highscores.json"` | highscores storage |
 | `background` | theme's | terminal background during tests (`false` disables, `"#rrggbb"` forces) |
+| `curses_background` | theme's | 256-color index painted behind the game area (works on every terminal) |
 | `highscores_limit` | `5` | max rows per section in `fasttyper -H` (`0` = show all) |
 | `summary_datafile` | `"~/.cache/fasttyper/datafile.csv"` | CSV stats export |
 | `stats_template` | `"wpm: {stats.wpm:0.2f}, time: {stats.total_seconds:0.2f}s"` | in-test stats line (timed tests switch to a countdown with your PB unless you set this key) |

@@ -11,6 +11,7 @@ THEMES = {
         "summary_color": 8,
     },
     "dracula": {
+        "curses_background": 235,
         "background": "#282a36",
         "user_input_valid_color": 84,
         "user_input_invalid_color": 203,
@@ -21,6 +22,7 @@ THEMES = {
         "summary_color": 141,
     },
     "nord": {
+        "curses_background": 234,
         "background": "#2e3440",
         "user_input_valid_color": 108,
         "user_input_invalid_color": 174,
@@ -31,6 +33,7 @@ THEMES = {
         "summary_color": 110,
     },
     "gruvbox": {
+        "curses_background": 235,
         "background": "#282828",
         "user_input_valid_color": 142,
         "user_input_invalid_color": 167,
@@ -41,6 +44,7 @@ THEMES = {
         "summary_color": 179,
     },
     "solarized": {
+        "curses_background": 234,
         "background": "#002b36",
         "user_input_valid_color": 70,
         "user_input_invalid_color": 160,
@@ -51,6 +55,7 @@ THEMES = {
         "summary_color": 33,
     },
     "hacker": {
+        "curses_background": 16,
         "background": "#000000",
         "user_input_valid_color": 46,
         "user_input_invalid_color": 196,
@@ -61,6 +66,7 @@ THEMES = {
         "summary_color": 46,
     },
     "mono": {
+        "curses_background": 16,
         "background": "#000000",
         "user_input_valid_color": 255,
         "user_input_invalid_color": 239,
@@ -71,6 +77,7 @@ THEMES = {
         "summary_color": 252,
     },
     "serika": {
+        "curses_background": 236,
         "background": "#323437",
         "user_input_valid_color": 178,
         "user_input_invalid_color": 167,
@@ -81,6 +88,7 @@ THEMES = {
         "summary_color": 178,
     },
     "monokai": {
+        "curses_background": 235,
         "background": "#272822",
         "user_input_valid_color": 148,
         "user_input_invalid_color": 197,
@@ -91,6 +99,7 @@ THEMES = {
         "summary_color": 197,
     },
     "tokyonight": {
+        "curses_background": 234,
         "background": "#1a1b26",
         "user_input_valid_color": 110,
         "user_input_invalid_color": 204,
@@ -101,6 +110,7 @@ THEMES = {
         "summary_color": 110,
     },
     "catppuccin": {
+        "curses_background": 234,
         "background": "#1e1e2e",
         "user_input_valid_color": 140,
         "user_input_invalid_color": 211,
@@ -111,6 +121,7 @@ THEMES = {
         "summary_color": 140,
     },
     "rosepine": {
+        "curses_background": 234,
         "background": "#191724",
         "user_input_valid_color": 139,
         "user_input_invalid_color": 204,
@@ -121,6 +132,7 @@ THEMES = {
         "summary_color": 139,
     },
     "kanagawa": {
+        "curses_background": 234,
         "background": "#1f1f28",
         "user_input_valid_color": 110,
         "user_input_invalid_color": 168,
@@ -131,6 +143,7 @@ THEMES = {
         "summary_color": 110,
     },
     "everforest": {
+        "curses_background": 237,
         "background": "#2d353b",
         "user_input_valid_color": 108,
         "user_input_invalid_color": 168,
@@ -141,6 +154,7 @@ THEMES = {
         "summary_color": 108,
     },
     "onedark": {
+        "curses_background": 236,
         "background": "#282c34",
         "user_input_valid_color": 74,
         "user_input_invalid_color": 168,
@@ -151,6 +165,7 @@ THEMES = {
         "summary_color": 74,
     },
     "synthwave84": {
+        "curses_background": 234,
         "background": "#262335",
         "user_input_valid_color": 213,
         "user_input_invalid_color": 203,
@@ -161,6 +176,7 @@ THEMES = {
         "summary_color": 213,
     },
     "nightfox": {
+        "curses_background": 234,
         "background": "#192330",
         "user_input_valid_color": 110,
         "user_input_invalid_color": 168,
@@ -171,6 +187,7 @@ THEMES = {
         "summary_color": 110,
     },
     "ayu": {
+        "curses_background": 233,
         "background": "#0b0e14",
         "user_input_valid_color": 215,
         "user_input_invalid_color": 204,
@@ -181,6 +198,7 @@ THEMES = {
         "summary_color": 215,
     },
     "abyss": {
+        "curses_background": 16,
         "background": "#000c18",
         "user_input_valid_color": 81,
         "user_input_invalid_color": 203,
@@ -191,6 +209,7 @@ THEMES = {
         "summary_color": 110,
     },
     "vercel": {
+        "curses_background": 16,
         "background": "#000000",
         "user_input_valid_color": 255,
         "user_input_invalid_color": 196,
@@ -201,6 +220,7 @@ THEMES = {
         "summary_color": 255,
     },
     "zenburn": {
+        "curses_background": 237,
         "background": "#3f3f3f",
         "user_input_valid_color": 108,
         "user_input_invalid_color": 174,
@@ -211,6 +231,7 @@ THEMES = {
         "summary_color": 223,
     },
     "paper": {
+        "curses_background": 230,
         "background": "#f4ecd8",
         "user_input_valid_color": 2,
         "user_input_invalid_color": 1,
@@ -221,6 +242,7 @@ THEMES = {
         "summary_color": 0,
     },
     "solarized_light": {
+        "curses_background": 230,
         "background": "#fdf6e3",
         "user_input_valid_color": 2,
         "user_input_invalid_color": 1,
@@ -231,6 +253,14 @@ THEMES = {
         "summary_color": 0,
     },
 }
+
+
+def is_light_color(hex_color):
+    if not hex_color or not hex_color.startswith("#") or len(hex_color) != 7:
+        return False
+
+    red, green, blue = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue > 140
 
 
 def theme_names():

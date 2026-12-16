@@ -35,9 +35,15 @@ class WindowComponent:
             self._begin_y,
             self._begin_x,
         )
+        if getattr(self.interface, "background_pair", None):
+            self._window.bkgd(" ", self.interface.background_pair)
 
     def set_box(self, i):
+        color = self.config.get("summary_color")
+        attr = curses.color_pair(self.interface.normalize_color(color) + 1)
+        self._window.attron(attr)
         self._window.box(i, i)
+        self._window.attroff(attr)
 
     def paint_text(self, row, col, text, color):
         color = self.interface.normalize_color(color)
@@ -70,6 +76,7 @@ class BorderedBox(WindowComponent):
     def __init__(self, config, height, border):
         super().__init__(config)
         self.maxy, self.maxx = None, None
+        self.config = config
 
         self.pos_y = config.get("top_margin_percentage") / 100
         self.pos_x = config.get("left_margin_percentage") / 100

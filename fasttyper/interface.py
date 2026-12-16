@@ -1,4 +1,6 @@
 import curses
+import sys
+from . import themes
 from .application import StoppingSignal
 
 
@@ -20,7 +22,7 @@ class Interface:
         for component in self.summary_components:
             component.set_interface(self)
 
-    def init_colors(self):
+    def init_colors(self, screen):
         try:
             assert curses.has_colors()
         except AssertionError:
@@ -30,16 +32,35 @@ class Interface:
         curses.start_color()
         curses.use_default_colors()
 
+        background = self.application.config.get("curses_background")
+        if background is not None and background >= curses.COLORS:
+            light = themes.is_light_color(
+                self.application.config.get("background")
+            )
+            if curses.COLORS >= 16:
+                background = 15 if light else 0
+            else:
+                background = 7 if light else 0
+
         for i in range(0, curses.COLORS):
             self.max_color = i + 1
             try:
-                curses.init_pair(i + 1, i, -1)
+                if background is None:
+                    curses.init_pair(i + 1, i, -1)
+                else:
+                    curses.init_pair(i + 1, i, background)
             except Exception:
                 break
 
+        if background is not None:
+            self.background_pair = curses.color_pair(
+                self.normalize_color(background) + 1
+            )
+            screen.bkgd(" ", self.background_pair)
+
     def init(self, screen):
         screen.clear()
-        self.init_colors()
+        self.init_colors(screen)
 
     def update(self, screen):
         for component in self.components:
@@ -55,6 +76,12 @@ class Interface:
 
         return color % self.max_color
 
+    def input_window(self, components):
+        for component in components:
+            if component._window is not None:
+                return component._window
+        return None
+
     def __call__(self, screen):
         """
         Main running loop
@@ -67,17 +94,19 @@ class Interface:
         else:
             curses.curs_set(1)
 
-        if self.tick is not None:
-            screen.timeout(self.tick)
-
         while self.application.running():
             self.update(screen)
-            self.application.action(screen)
+            input_source = self.input_window(self.components) or screen
+            if self.tick is not None:
+                input_source.timeout(self.tick)
+            self.application.action(input_source)
 
         if self.application.summarize():
             screen.clear()
             curses.curs_set(0)
             self.draw_summary(screen)
 
-            while self.application.action(screen):
+            while self.application.action(
+                self.input_window(self.summary_components) or screen
+            ):
                 pass

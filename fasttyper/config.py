@@ -45,6 +45,7 @@ class Config:
         "unclutter_backspace": False,
         "theme": "default",
         "background": None,
+        "curses_background": None,
         "highscores_limit": 5,
     }
 

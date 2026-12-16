@@ -1,3 +1,5 @@
+import sys
+
 THEMES = {
     "default": {
         "user_input_valid_color": 2,
@@ -9,6 +11,7 @@ THEMES = {
         "summary_color": 8,
     },
     "dracula": {
+        "background": "#282a36",
         "user_input_valid_color": 84,
         "user_input_invalid_color": 203,
         "reference_text_color": 189,
@@ -18,6 +21,7 @@ THEMES = {
         "summary_color": 141,
     },
     "nord": {
+        "background": "#2e3440",
         "user_input_valid_color": 108,
         "user_input_invalid_color": 174,
         "reference_text_color": 189,
@@ -27,6 +31,7 @@ THEMES = {
         "summary_color": 110,
     },
     "gruvbox": {
+        "background": "#282828",
         "user_input_valid_color": 142,
         "user_input_invalid_color": 167,
         "reference_text_color": 223,
@@ -36,6 +41,7 @@ THEMES = {
         "summary_color": 179,
     },
     "solarized": {
+        "background": "#002b36",
         "user_input_valid_color": 70,
         "user_input_invalid_color": 160,
         "reference_text_color": 245,
@@ -45,6 +51,7 @@ THEMES = {
         "summary_color": 33,
     },
     "hacker": {
+        "background": "#000000",
         "user_input_valid_color": 46,
         "user_input_invalid_color": 196,
         "reference_text_color": 22,
@@ -54,6 +61,7 @@ THEMES = {
         "summary_color": 46,
     },
     "mono": {
+        "background": "#000000",
         "user_input_valid_color": 255,
         "user_input_invalid_color": 239,
         "reference_text_color": 250,
@@ -71,3 +79,14 @@ def theme_names():
 
 def get_theme_overrides(name):
     return THEMES.get(name)
+
+
+def set_terminal_background(color):
+    if color:
+        sys.stdout.write(f"\033]11;{color}\a")
+        sys.stdout.flush()
+
+
+def reset_terminal_background():
+    sys.stdout.write("\033]111\a")
+    sys.stdout.flush()

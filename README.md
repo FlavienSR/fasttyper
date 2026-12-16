@@ -13,7 +13,7 @@ This fork keeps upstream's minimalism and extends it where it mattered to me:
 - timed tests (`-t 30`) with a live countdown, not only word counts
 - scoring ported from Monkeytype's own implementation, so numbers are directly comparable with [monkeytype.com](https://monkeytype.com)
 - highscores saved per category (`-t 15 french` vs `-t 30 french` vs words tests…) with a `fasttyper -H` scoreboard
-- interactive setup (`fasttyper -S`) that writes your config file for you
+- interactive setup (`fasttyper -S`): arrow-key menus with a live theme preview, writes your config file
 
 ## Features
 
@@ -30,7 +30,7 @@ This fork keeps upstream's minimalism and extends it where it mattered to me:
 - **CSV stats export** — every finished test appends to `~/.cache/fasttyper/datafile.csv`
 - **Text modes** — type a file (`python3 -m fasttyper file.txt`) or pipe anything in (`shuf -n20 /usr/share/dict/words | python3 -m fasttyper`)
 - **Text shaping** — random capitalization, random punctuation, sentence mode
-- **Themes** — 7 built-in color themes (`dracula`, `nord`, `gruvbox`, `solarized`, `hacker`, `mono`), previewable with `fasttyper -T list`, set with `-T` or `"theme"` in the config
+- **Themes** — 7 built-in color themes (`dracula`, `nord`, `gruvbox`, `solarized`, `hacker`, `mono`), previewable with `fasttyper -T list`, set with `-T` or `"theme"` in the config; each theme also sets the terminal background while a test runs (disable with `"background": false`, or force any color with `"background": "#rrggbb"`)
 
 ## Prerequisites
 
@@ -64,7 +64,7 @@ fasttyper french             # language alone, default 25 words
 fasttyper -H                 # highscores table, no test
 fasttyper -H french          # only categories matching "french"
 fasttyper -s                 # lifetime stats + activity heatmap, no test
-fasttyper -S                 # interactive setup: theme, language, test mode
+fasttyper -S                 # interactive setup: arrows, live theme preview
 fasttyper -T list            # preview every color theme
 fasttyper -T dracula         # run with the dracula theme
 ```
@@ -84,7 +84,7 @@ Options:
 -n, --no-cursor                hide the cursor
 -H, --highscores [FILTER]      print the highscores table (optionally filtered) and exit
 -s, --stats                    print lifetime stats with an activity heatmap and exit
--S, --settings                 interactive setup wizard, saves the config and exit
+-S, --settings                 interactive setup wizard (arrows + theme preview), saves the config
 -T, --theme NAME               color theme ('list' previews them all)
 ```
 
@@ -151,7 +151,7 @@ session: 5 tests in 2m 40s | avg wpm 91.2 | best 110.6 (time 15 french)
 
 ## Configuration
 
-FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional — pass another file with `-c`). Run `fasttyper -S` for an interactive walkthrough of theme, language, test mode and modifiers that writes this file. Priority is always: **explicit CLI argument > config file > defaults** — so `fasttyper -w 10` runs a 10-word test even when `time` is set in the config, and `fasttyper -t 60` overrides a config duration. Available keys and defaults:
+FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional — pass another file with `-c`). Run `fasttyper -S` for an interactive walkthrough — arrow-key menus with a live theme preview — that writes this file. Priority is always: **explicit CLI argument > config file > defaults** — so `fasttyper -w 10` runs a 10-word test even when `time` is set in the config, and `fasttyper -t 60` overrides a config duration. Available keys and defaults:
 
 | Key | Default | Description |
 | --- | ------- | ----------- |
@@ -159,6 +159,7 @@ FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional 
 | `time` | `null` | default time limit in seconds — a word count on the command line takes precedence, `-t` overrides it |
 | `language` | `"english"` | default word list |
 | `highscores_datafile` | `"~/.cache/fasttyper/highscores.json"` | highscores storage |
+| `background` | theme's | terminal background during tests (`false` disables, `"#rrggbb"` forces) |
 | `highscores_limit` | `5` | max rows per section in `fasttyper -H` (`0` = show all) |
 | `summary_datafile` | `"~/.cache/fasttyper/datafile.csv"` | CSV stats export |
 | `stats_template` | `"wpm: {stats.wpm:0.2f}, time: {stats.total_seconds:0.2f}s"` | in-test stats line (timed tests switch to a countdown with your PB unless you set this key) |

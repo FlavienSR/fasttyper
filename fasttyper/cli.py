@@ -8,6 +8,7 @@ from .listener import Listener
 from .buffer import Buffer
 from .config import Config
 from .stats import Stats
+from . import themes
 from curses import wrapper
 import os
 import argparse
@@ -93,9 +94,12 @@ def initialize(
         no_cursor,
         tick,
     )
-    wrapper(interface)
-
-    application.exit()
+    themes.set_terminal_background(config.get("background"))
+    try:
+        wrapper(interface)
+        application.exit()
+    finally:
+        themes.reset_terminal_background()
 
 
 def get_parser(epilog=None, formatter_class=None):

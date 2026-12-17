@@ -86,7 +86,7 @@ Options:
 -c, --config FILE              config file (default ~/.config/fasttyper/config.json)
 -b, --unclutter-backspace      swap backspace / ctrl+backspace handling
 -n, --no-cursor                hide the cursor
--H, --highscores [FILTER]      print the highscores table (optionally filtered) and exit
+-H, --highscores [FILTER]      interactive leaderboard of the official sections (↑↓ browse, Enter all/top-N, Esc quit); -H misc browses the misc sub-sections; piped or filtered output is a plain table
 -s, --stats                    print lifetime stats with an activity heatmap and exit
 -S, --settings                 single-screen setup (↑↓ select, ←→ change, Esc save)
 -T, --theme NAME               color theme ('list' previews them all)
@@ -131,21 +131,23 @@ time 30 english sm
 words 10 french rc=50%
 ```
 
-Records live in `~/.cache/fasttyper/highscores.json` (path configurable via `highscores_datafile`), the record is shown **live in the stats line while you type** (`pb: 94.0`), the beaten record is announced on the end screen (`pb: new highscore! 94.0 wpm (old 93.8)`), and `fasttyper -H` prints a compact table with the two standard sections — `time` (15/30/60/120 s) and `words` (10/25/50/100). Everything else (other durations/amounts, text mode, modifier variants like capitalization) lives in a `misc` section, shown with `fasttyper -H misc`:
+Records live in `~/.cache/fasttyper/highscores.json` (path configurable via `highscores_datafile`), the record is shown **live in the stats line while you type** (`pb: 94.0`), the beaten record is announced on the end screen (`pb: new highscore! 94.0 wpm (old 93.8)`), and `fasttyper -H` prints a compact leaderboard with the two standard sections — `time` (15/30/60/120 s) and `words` (10/25/50/100). Everything else (other durations/amounts, text mode, modifier variants like capitalization) lives in a `misc` section, shown with `fasttyper -H misc`:
 
 ```
-time
-category             wpm     acc     raw  date
------------------------------------------------------
-time 15 french     110.6  100.0%  111.4  27/11/2026 15h52
+  time                                              1 record
+  ──────────────────────────────────────────────────────────
+   #  category          wpm     acc    raw  date
+  ──────────────────────────────────────────────────────────
+   1  time 15 french  110.6  100.0%  111.4  27/11/2026 15h52
 
-words
-category             wpm     acc     raw  date
------------------------------------------------------
-words 25 french    102.6   94.9%  125.0  27/11/2026 16h03
+  words                                             1 record
+  ──────────────────────────────────────────────────────────
+   #  category           wpm    acc    raw  date
+  ──────────────────────────────────────────────────────────
+   1  words 25 french  102.6  94.9%  125.0  27/11/2026 16h03
 ```
 
-Sections are sorted by wpm (best first) and capped to the top 5 per section — a `+ N autres` line tells you when entries are hidden. The standard sections only hold your preferred language (config `language`); tests in other languages land in `misc`. `fasttyper -H misc` shows the misc section, `fasttyper -H <filter>` always shows every matching key, and `highscores_limit` (default `5`, `0` = unlimited) changes the cap.
+Sections are sorted by wpm (best first) and capped to the top 5 per section — a `+ N more` line tells you when entries are hidden. The standard sections only hold your preferred language (config `language`); everything else (modifier variants, difficulty runs, other languages, non-standard durations or amounts, text mode) lives in `misc`. On a terminal, `fasttyper -H` opens the interactive leaderboard with the official sections only — pick one with the arrows, `Enter` toggles between the top-N and everything that fits the screen, `Esc` quits. `fasttyper -H misc` opens the same selector over the misc sub-sections — `modifiers`, `difficulty` (expert/master runs), `other languages`, `custom` and `text`. Piped output is a plain table, `fasttyper -H <filter>` always shows every matching key, and `highscores_limit` (default `5`, `0` = unlimited) changes the cap.
 
 When you exit after a run of tests, a session line wraps it up:
 

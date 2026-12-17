@@ -1,7 +1,10 @@
 import json
 import os
 import pathlib
+import sys
 from datetime import datetime
+
+from .tui import DOWN, ENTER, ESC, UP, read_key
 
 
 def _modifier(runtime_config, config, name):
@@ -189,9 +192,134 @@ def _format_date(raw):
         return (raw or "")[:16]
 
 
+def _dim(text, color):
+    return f"\033[2m{text}\033[0m" if color else text
+
+
+def _bold(text, color):
+    return f"\033[1m{text}\033[0m" if color else text
+
+
+def _green(text, color):
+    return f"\033[38;5;82m{text}\033[0m" if color else text
+
+
+MISC_GROUPS = ("modifiers", "difficulty", "other languages", "custom", "text")
+
+
+def misc_group(key, language=None):
+    parts = key.split()
+
+    if parts and parts[-1] in ("expert", "master"):
+        return "difficulty"
+
+    if parts[0] == "text":
+        return "text"
+
+    if any("=" in part or part == "sm" for part in parts[3:]):
+        return "modifiers"
+
+    if language and len(parts) >= 3 and parts[2] != language:
+        return "other languages"
+
+    return "custom"
+
+
+def _section_lines(section, entries, limit, color, with_title=True):
+    entries = sorted(entries, key=lambda item: (-item[1].get("wpm", 0), item[0]))
+    shown = entries[: limit or None]
+    hidden = len(entries) - len(shown)
+
+    table = []
+    for rank, (key, entry) in enumerate(shown, 1):
+        table.append(
+            (
+                f"{rank:>2}",
+                key,
+                f"{entry.get('wpm', 0):.1f}",
+                f"{entry.get('acc', 0):.1f}%",
+                f"{entry.get('raw_wpm', 0):.1f}",
+                _format_date(entry.get("date")),
+            )
+        )
+
+    if not table:
+        return []
+
+    widths = [max(len(cell) for cell in column) for column in zip(*table)]
+    widths[1] = max(widths[1], len("category"))
+    numeric = (True, False, True, True, True, False)
+
+    def line(cells, paint=None):
+        parts = []
+        for index, cell in enumerate(cells):
+            padded = (
+                cell.rjust(widths[index])
+                if numeric[index]
+                else cell.ljust(widths[index])
+            )
+            if paint:
+                padded = paint[index](padded)
+            parts.append(padded)
+        return ("  " + "  ".join(parts)).rstrip()
+
+    header = line(("#", "category", "wpm", "acc", "raw", "date"))
+    body = [line(cells) for cells in table]
+    width = max(len(header), max(len(row) for row in body))
+
+    lines = []
+    if with_title:
+        count = f"{len(entries)} record" + ("s" if len(entries) > 1 else "")
+        title = "  " + _bold(section, color)
+        padding = width - 2 - len(section)
+        if padding > 0:
+            title += _dim(count.rjust(padding), color)
+        lines.append(title)
+
+    lines.append(_dim("  " + "─" * (width - 2), color))
+    lines.append(_dim(header, color))
+    lines.append(_dim("  " + "─" * (width - 2), color))
+
+    plain = lambda text: text
+    for rank, cells in enumerate(table):
+        if rank == 0:
+            paint = (
+                lambda text: _dim(text, color),
+                lambda text: _bold(text, color),
+                lambda text: _bold(_green(text, color), color),
+                plain,
+                lambda text: _dim(text, color),
+                lambda text: _dim(text, color),
+            )
+        else:
+            paint = (
+                lambda text: _dim(text, color),
+                plain,
+                lambda text: _green(text, color),
+                plain,
+                lambda text: _dim(text, color),
+                lambda text: _dim(text, color),
+            )
+        lines.append(line(cells, paint))
+
+    if hidden:
+        lines.append(
+            _dim(f"  + {hidden} more (fasttyper -H <filter> shows all)", color)
+        )
+
+    return lines
+
+
 def render_highscores(
-    highscores, limit=5, sections=("time", "words", "misc"), language=None
+    highscores,
+    limit=5,
+    sections=("time", "words", "misc"),
+    language=None,
+    color=None,
 ):
+    if color is None:
+        color = sys.stdout.isatty()
+
     if not highscores:
         return "no highscores yet"
 
@@ -202,33 +330,123 @@ def render_highscores(
     lines = []
 
     for section in sections:
-        entries = sorted(
-            groups[section],
-            key=lambda item: (-item[1].get("wpm", 0), item[0]),
-        )
-        if not entries:
-            continue
+        if section == "misc":
+            sub_groups = {}
+            for key, entry in groups["misc"]:
+                sub_groups.setdefault(misc_group(key, language), []).append(
+                    (key, entry)
+                )
+            parts = [
+                (name, sub_groups[name]) for name in MISC_GROUPS if sub_groups.get(name)
+            ]
+        else:
+            parts = [(section, groups[section])]
 
-        if lines:
+        for name, entries in parts:
+            section_lines = _section_lines(name, entries, limit, color)
+            if not section_lines:
+                continue
+            if lines:
+                lines.append("")
+            lines.extend(section_lines)
+
+    return "\n".join(lines) if lines else "no highscores yet"
+
+
+def run_leaderboard(highscores, limit=5, language=None, only_misc=False):
+    import shutil
+
+    categorized = {"time": [], "words": [], "misc": []}
+    for key, entry in highscores.items():
+        categorized[categorize(key, language)].append((key, entry))
+
+    if only_misc:
+        sub_groups = {}
+        for key, entry in categorized["misc"]:
+            sub_groups.setdefault(misc_group(key, language), []).append(
+                (key, entry)
+            )
+        panels = [
+            (name, sub_groups[name])
+            for name in MISC_GROUPS
+            if sub_groups.get(name)
+        ]
+    else:
+        panels = [
+            (name, categorized[name])
+            for name in ("time", "words")
+            if categorized[name]
+        ]
+
+    if not panels:
+        if only_misc:
+            print("no misc records yet")
+        else:
+            print("no official highscores yet (fasttyper -H misc shows the rest)")
+        return
+
+    selected = 0
+    show_all = False
+    last_height = 0
+
+    try:
+        while True:
+            lines = ["  " + _bold("~ FastTyper highscores ~", True), ""]
+
+            name_width = max(len(name) for name, _ in panels)
+            for index, (name, entries) in enumerate(panels):
+                count = f"{len(entries)} record" + ("s" if len(entries) > 1 else "")
+                label = f"{name:<{name_width}}  {count}"
+                if index == selected:
+                    lines.append(f"  \033[1;32m❯ {label}\033[0m")
+                else:
+                    lines.append(f"    {_dim(label, True)}")
+
             lines.append("")
 
-        width = max(len(key) for key, _ in entries)
-        lines.append(section)
-        lines.append(f"{'category':<{width}}  {'wpm':>7} {'acc':>7} {'raw':>7}  date")
-        lines.append("-" * (width + 43))
-
-        shown = entries[: limit or None]
-        for key, entry in shown:
-            lines.append(
-                f"{key:<{width}}  {entry.get('wpm', 0):>7.1f} {entry.get('acc', 0):>6.1f}%"
-                f" {entry.get('raw_wpm', 0):>7.1f}  {_format_date(entry.get('date'))}"
+            term_rows = shutil.get_terminal_size().lines
+            available = max(3, term_rows - len(lines) - 4)
+            cap = available if show_all else min(limit or available, available)
+            lines.extend(
+                _section_lines(
+                    panels[selected][0],
+                    panels[selected][1],
+                    cap,
+                    True,
+                    with_title=False,
+                )
             )
 
-        hidden = len(entries) - len(shown)
-        if hidden > 0:
-            lines.append(f"+ {hidden} autres (tout voir : fasttyper -H <mot-cle>)")
+            lines.append("")
+            lines.append(
+                _dim("  ↑↓ section   Enter all/top-N   Esc quit", True)
+            )
 
-    if not lines:
-        return "no highscores yet"
+            if last_height:
+                sys.stdout.write(f"\x1b[{last_height - 1}A")
+            sys.stdout.write("\r")
 
-    return "\n".join(lines)
+            for line_text in lines[:-1]:
+                sys.stdout.write(f"\x1b[2K{line_text}\n")
+            sys.stdout.write(f"\x1b[2K{lines[-1]}")
+
+            new_height = len(lines)
+            if last_height > new_height:
+                extra = last_height - new_height
+                sys.stdout.write(f"\x1b[{extra}B")
+                for _ in range(extra):
+                    sys.stdout.write("\x1b[2K\x1b[1A")
+            last_height = new_height
+            sys.stdout.flush()
+
+            key = read_key()
+            if key in ENTER:
+                show_all = not show_all
+            elif key == UP:
+                selected = (selected - 1) % len(panels)
+            elif key == DOWN:
+                selected = (selected + 1) % len(panels)
+            elif key in (ESC, "q"):
+                return
+    except KeyboardInterrupt:
+        pass

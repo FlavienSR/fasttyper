@@ -1,46 +1,13 @@
 import json
 import os
 import sys
-import termios
+
+from .tui import DOWN, ENTER, ESC, LEFT, RIGHT, UP, read_key
 
 from . import themes
 from .highscores import STANDARD_TIME, STANDARD_WORDS
 
-UP = "\x1b[A"
-DOWN = "\x1b[B"
-LEFT = "\x1b[D"
-RIGHT = "\x1b[C"
-ENTER = ("\r", "\n")
-ESC = "\x1b"
-
 _ink = "\033[39m"
-
-
-def _read_key():
-    fd = sys.stdin.fileno()
-    old_settings = termios.tcgetattr(fd)
-    try:
-        attributes = termios.tcgetattr(fd)
-        attributes[3] &= ~(termios.ICANON | termios.ECHO)
-        attributes[6][termios.VMIN] = 1
-        attributes[6][termios.VTIME] = 0
-        termios.tcsetattr(fd, termios.TCSADRAIN, attributes)
-
-        sequence = os.read(fd, 1)
-        if sequence == b"\x1b":
-            attributes[6][termios.VMIN] = 0
-            attributes[6][termios.VTIME] = 1
-            termios.tcsetattr(fd, termios.TCSADRAIN, attributes)
-
-            while len(sequence) < 3:
-                more = os.read(fd, 1)
-                if not more:
-                    break
-                sequence += more
-
-        return sequence.decode(errors="replace")
-    finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
 
 
 def _set_ink(light_background):
@@ -96,7 +63,7 @@ def _prompt_line(prompt, default, error=""):
             )
             sys.stdout.flush()
 
-            key = _read_key()
+            key = read_key()
             if key in ENTER:
                 return buffer
             if key == ESC:
@@ -203,7 +170,7 @@ def _run_table(rows):
             sys.stdout.write(f"\x1b[2K{line}\n")
         sys.stdout.flush()
 
-        key = _read_key()
+        key = read_key()
         if key in ENTER:
             editor = rows[selected].get("editor")
             if editor:

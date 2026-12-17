@@ -1,11 +1,12 @@
 from .cli import initialize, get_parser, RuntimeConfig, get_config, ValueFromConfig
 from . import themes
-from .highscores import load_highscores, render_highscores
+from .highscores import load_highscores, render_highscores, run_leaderboard
 from .report import render_session, render_stats
 from .settings import run_setup
 from random import choice, random
 import argparse
 import os
+import sys
 import re
 import sys
 import requests
@@ -237,23 +238,50 @@ examples:
     if args.highscores:
         highscores = load_highscores(config.get("highscores_datafile"))
         limit = config.get("highscores_limit")
-        sections = ("time", "words", "misc")
         language = config.get("language")
+
         if args.highscores is True:
-            sections = ("time", "words")
-        elif args.highscores.lower() == "misc":
-            sections = ("misc",)
-        else:
-            needle = args.highscores.lower()
-            highscores = {
-                key: entry
-                for key, entry in highscores.items()
-                if needle in key.lower()
-            }
-            limit = None
+            if sys.stdout.isatty():
+                run_leaderboard(highscores, limit=limit, language=language)
+            else:
+                print(
+                    render_highscores(
+                        highscores,
+                        limit=limit,
+                        sections=("time", "words"),
+                        language=language,
+                    )
+                )
+            return 0
+
+        if args.highscores.lower() == "misc":
+            if sys.stdout.isatty():
+                run_leaderboard(
+                    highscores, limit=limit, language=language, only_misc=True
+                )
+            else:
+                print(
+                    render_highscores(
+                        highscores,
+                        limit=limit,
+                        sections=("misc",),
+                        language=language,
+                    )
+                )
+            return 0
+
+        needle = args.highscores.lower()
+        highscores = {
+            key: entry
+            for key, entry in highscores.items()
+            if needle in key.lower()
+        }
         print(
             render_highscores(
-                highscores, limit=limit, sections=sections, language=language
+                highscores,
+                limit=None,
+                sections=("time", "words", "misc"),
+                language=language,
             )
         )
         return 0

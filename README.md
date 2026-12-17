@@ -31,6 +31,8 @@ FastTyper stays deliberately minimal and adds what matters in practice:
 - **CSV stats export** — every finished test appends to `~/.cache/fasttyper/datafile.csv`
 - **Text modes** — type a file (`python3 -m fasttyper file.txt`) or pipe anything in (`shuf -n20 /usr/share/dict/words | python3 -m fasttyper`)
 - **Text shaping** — random capitalization, random punctuation, sentence mode
+- **Difficulty** — expert (`-e`) fails the test when a wrong word is submitted, master (`-m`) fails on a single wrong keypress, like monkeytype.com; a failed test shows its stats immediately with a `test failed` note and does not touch your highscores
+- **Read ahead funbox** — `-ra easy|medium|hard` hides the untyped letters of the current word (easy), plus the next (medium) or next two (hard), so your eyes stay ahead of your fingers; typed letters stay visible
 - **Themes** — 23 built-in color themes (`dracula`, `nord`, `gruvbox`, `solarized`, `hacker`, `mono`, `serika`, `monokai`, `tokyonight`, `catppuccin`, `rosepine`, `kanagawa`, `everforest`, `onedark`, `synthwave84`, `nightfox`, `ayu`, `abyss`, `vercel`, `zenburn`, `paper`, `solarized_light`…), previewable with `fasttyper -T list`, set with `-T` or `"theme"` in the config; each theme also sets the terminal background while a test runs (disable with `"background": false`, or force any color with `"background": "#rrggbb"`) and paints the game area itself, so light themes stay readable even on terminals that ignore background changes
 
 ## Prerequisites
@@ -76,6 +78,9 @@ Options:
 -rc, --random-capitalization   percent of randomly capitalized words
 -rp, --random-punctuation      percent of words with appended punctuation
 -sm, --sentence-mode           uppercase after sentence endings
+-e, --expert                   fail the test when a wrong word is submitted
+-m, --master                   fail the test on a single wrong keypress
+-ra, --read-ahead LEVEL        hide the untyped current word(s): easy, medium, hard
 --punctuation CHARS            punctuation pool for -rp
 --sentence-ending CHARS        characters that end a sentence for -sm
 -c, --config FILE              config file (default ~/.config/fasttyper/config.json)
@@ -185,6 +190,9 @@ FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional 
 | `punctuation` | `",.?!;:"` | punctuation pool |
 | `sentence_mode` | `false` | uppercase after sentence endings |
 | `sentence_ending` | `".?!"` | sentence-ending characters |
+| `expert` | `false` | expert difficulty: fail the test when a wrong word is submitted with space |
+| `master` | `false` | master difficulty: fail the test on a single wrong keypress (implies expert) |
+| `read_ahead` | `null` | read ahead funbox: `"easy"`, `"medium"` or `"hard"` — hide the untyped letters of the current word(s) |
 | `no_cursor` | `false` | hide the cursor |
 | `unclutter_backspace` | `false` | swap backspace handling |
 | `theme` | `"default"` | color theme (`fasttyper -T list` previews all 23) — individual colors below override the theme |

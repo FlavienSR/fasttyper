@@ -16,6 +16,7 @@ class Buffer:
         self.total_words = len(self.reference_words)
         self.current_word = 0
         self.current_char = 0
+        self.failed = None
 
         self.text_box = text_box
         self.stats = stats
@@ -42,6 +43,8 @@ class Buffer:
             self.stats.signal_valid()
         else:
             self.stats.signal_invalid()
+            if getattr(self.stats.runtime_config, "master", False):
+                self.failed = "master"
 
         self.user_words[self.current_word] += char
         self.current_char += 1
@@ -52,6 +55,7 @@ class Buffer:
             self.stats.signal_stop(True)
 
     def _next_word(self):
+        submitted = self.current_word
         self.current_word += 1
 
         if self.current_char > 0:
@@ -60,6 +64,14 @@ class Buffer:
             self.stats.signal_invalid()  # space after empty word
 
         self.current_char = 0
+
+        runtime_config = self.stats.runtime_config
+        if submitted < self.total_words and (
+            getattr(runtime_config, "expert", False)
+            or getattr(runtime_config, "master", False)
+        ):
+            if self.user_words[submitted] != self.reference_words[submitted]:
+                self.failed = "master" if getattr(runtime_config, "master", False) else "expert"
 
         if self.current_word >= self.total_words:
             self.stats.signal_stop(True)

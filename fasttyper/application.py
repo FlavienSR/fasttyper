@@ -10,6 +10,7 @@ class Application:
         self.buffer = buffer
         self.config = config
         self.silent_exit = False
+        self.failure = None
         self.time_limit = buffer.stats.runtime_config.time
         self.highscore = None
         self.session_records = session_records if session_records is not None else []
@@ -34,6 +35,10 @@ class Application:
 
     def running(self):
         stats = self.buffer.stats
+        if self.buffer.failed:
+            if stats.running():
+                stats.signal_stop(finished=True)
+            return False
         if not stats.running():
             return False
         if self.timed and stats.started and stats.total_seconds >= self.time_limit:
@@ -56,8 +61,12 @@ class Application:
 
     def summarize(self):
         if self.finished:
+            self.failure = self.buffer.failed
             self.buffer.stats.export_to_datafile(self.config.get("summary_datafile"))
-            self.highscore = update_highscore(self.config, self.buffer.stats)
+            if self.failure:
+                self.highscore = {"failed": self.failure}
+            else:
+                self.highscore = update_highscore(self.config, self.buffer.stats)
             self.session_records.append(self.buffer.stats.produce_record(for_csv=True))
             return True
         return False

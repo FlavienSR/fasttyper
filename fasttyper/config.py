@@ -47,6 +47,9 @@ class Config:
         "background": None,
         "curses_background": None,
         "visible_words": "all",
+        "read_ahead": None,
+        "expert": False,
+        "master": False,
         "highscores_limit": 5,
     }
 

@@ -157,6 +157,29 @@ examples:
         action="store_true",
     )
     parser.add_argument(
+        "-e",
+        "--expert",
+        default=ValueFromConfig("expert"),
+        help="expert difficulty: fail the test when a wrong word is submitted",
+        action="store_true",
+    )
+    parser.add_argument(
+        "-m",
+        "--master",
+        default=ValueFromConfig("master"),
+        help="master difficulty: fail the test on a single wrong keypress",
+        action="store_true",
+    )
+    parser.add_argument(
+        "-ra",
+        "--read-ahead",
+        default=ValueFromConfig("read_ahead"),
+        choices=("easy", "medium", "hard", "off"),
+        metavar="LEVEL",
+        help="read ahead funbox: hide the untyped letters of the current word (easy), plus the next (medium) or next two (hard)",
+        action="store",
+    )
+    parser.add_argument(
         "--punctuation",
         type=str,
         default=ValueFromConfig("punctuation"),
@@ -305,6 +328,15 @@ examples:
         if callable(args.sentence_ending)
         else args.sentence_ending
     )
+    expert = args.expert(config) if callable(args.expert) else args.expert
+    master = args.master(config) if callable(args.master) else args.master
+    read_ahead = (
+        args.read_ahead(config) if callable(args.read_ahead) else args.read_ahead
+    )
+    if master:
+        expert = True
+    if read_ahead == "off":
+        read_ahead = None
     language = args.language(config) if callable(args.language) else args.language
     language_given = not callable(args.language)
 
@@ -366,6 +398,9 @@ examples:
                     sentence_mode=sentence_mode,
                     punctuation=punctuation,
                     sentence_ending=sentence_ending,
+                    expert=expert,
+                    master=master,
+                    read_ahead=read_ahead,
                 ),
                 tick=200 if timed else None,
                 blocking=not timed,

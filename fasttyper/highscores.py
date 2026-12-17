@@ -38,6 +38,11 @@ def category_key(config, runtime_config):
     if _modifier(runtime_config, config, "sentence_mode"):
         key += f" sentence_ending={_modifier(runtime_config, config, 'sentence_ending')}"
 
+    if _modifier(runtime_config, config, "master"):
+        key += " master"
+    elif _modifier(runtime_config, config, "expert"):
+        key += " expert"
+
     return key
 
 
@@ -120,6 +125,9 @@ def update_highscore(config, stats):
 def highscore_text(result):
     if result is None:
         return ""
+
+    if result.get("failed"):
+        return f"test failed ({result['failed']} mode)"
 
     current = result["current"]
 

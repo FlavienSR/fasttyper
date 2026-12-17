@@ -31,6 +31,9 @@ class RuntimeConfig:
         sentence_mode=None,
         punctuation=None,
         sentence_ending=None,
+        expert=None,
+        master=None,
+        read_ahead=None,
     ):
         self.words = words
         self.language = language
@@ -41,6 +44,9 @@ class RuntimeConfig:
         self.sentence_mode = sentence_mode
         self.punctuation = punctuation
         self.sentence_ending = sentence_ending
+        self.expert = expert
+        self.master = master
+        self.read_ahead = read_ahead
 
 
 def get_config(config_path):

@@ -256,6 +256,39 @@ def _questionnaire(config, raw):
     if value != current:
         changes["visible_words"] = value
 
+    current_difficulty = (
+        "master"
+        if config.get("master")
+        else ("expert" if config.get("expert") else "normal")
+    )
+    difficulty = ("normal", "expert", "master")[
+        _menu(
+            "Difficulty:",
+            (
+                "normal",
+                "expert - fail on a wrong word submission",
+                "master - fail on a single wrong keypress",
+            ),
+            ("normal", "expert", "master").index(current_difficulty),
+        )
+    ]
+    if difficulty != current_difficulty:
+        changes["expert"] = difficulty == "expert"
+        changes["master"] = difficulty == "master"
+
+    values = [None, "easy", "medium", "hard"]
+    labels = [
+        "off",
+        "easy - current word hidden",
+        "medium - current + next word hidden",
+        "hard - current + next two words hidden",
+    ]
+    current = config.get("read_ahead")
+    highlighted = values.index(current) if current in values else 0
+    value = values[_menu("Read ahead:", labels, highlighted)]
+    if value != current:
+        changes["read_ahead"] = value
+
     return changes
 
 

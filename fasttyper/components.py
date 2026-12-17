@@ -161,6 +161,7 @@ class BufferDependentComponent(BorderWithImprintedStats):
             CharType.invalid: config.get("user_input_invalid_color"),
             CharType.reference: config.get("reference_text_color"),
         }
+        self.reference_type = CharType.reference
 
         self.current_word_idx = 0
         self.current_line, self.word_index = 0, 0
@@ -169,6 +170,12 @@ class BufferDependentComponent(BorderWithImprintedStats):
         self.visible_limit = (
             None if visible_words in (None, "all") else int(visible_words)
         )
+
+        self.read_ahead_window = {
+            "easy": 0,
+            "medium": 1,
+            "hard": 2,
+        }.get(config.get("read_ahead"))
 
         self.prefered_line = min(self.height - 1, int(((self.height - 1) / 2)))
 
@@ -189,13 +196,27 @@ class BufferDependentComponent(BorderWithImprintedStats):
         pos = 0
 
         for i, word in enumerate(self.lines[line_nr]):
+            word_index = base + i
+
             if (
                 self.visible_limit is not None
-                and base + i > self.current_word_idx + self.visible_limit
+                and word_index > self.current_word_idx + self.visible_limit
             ):
                 break
 
+            hide_untyped = (
+                self.read_ahead_window is not None
+                and word_index >= 1
+                and self.current_word_idx
+                <= word_index
+                <= self.current_word_idx + self.read_ahead_window
+            )
+
             for c in word:
+                if hide_untyped and c[1] == self.reference_type:
+                    pos += 1
+                    continue
+
                 self.paint_text(line_nr, pos, c[0], self.chtype_mapper[c[1]])
                 pos += 1
 
@@ -388,12 +409,17 @@ class Summary(BorderedBox):
                 -1, (self.width - len(self.logo)) // 2, self.logo, self.logo_color
             )
 
-    def paint_resume_text(self):
-        if len(self.resume_text) <= self.width:
+    def paint_resume_text(self, application):
+        text = self.resume_text
+        failure = getattr(application, "failure", None)
+        if failure:
+            text = f" test failed ({failure}) - <Tab> retry, <Ctrl>C exit "
+
+        if len(text) <= self.width:
             self.paint_text(
                 self.height,
-                (self.width - len(self.resume_text)) // 2,
-                self.resume_text,
+                (self.width - len(text)) // 2,
+                text,
                 self.resume_text_color,
             )
 
@@ -424,6 +450,6 @@ class Summary(BorderedBox):
         self.maxy, self.maxx = screen.getmaxyx()
         self.init(screen, application)
         self.paint_logo()
-        self.paint_resume_text()
+        self.paint_resume_text(application)
         self.paint_stats(application)
         self.refresh()

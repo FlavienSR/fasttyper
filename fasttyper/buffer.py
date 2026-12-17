@@ -17,6 +17,12 @@ class Buffer:
         self.current_word = 0
         self.current_char = 0
         self.failed = None
+        self.zen = getattr(stats.runtime_config, "zen", False)
+        self.nospace = getattr(stats.runtime_config, "nospace", False)
+
+        if self.zen:
+            self.reference_words = []
+            self.total_words = 0
 
         self.text_box = text_box
         self.stats = stats
@@ -25,6 +31,15 @@ class Buffer:
         self.stats.set_buffer(self)
 
     def _write(self, char):
+        if self.zen:
+            while self.current_word >= len(self.user_words):
+                self.user_words.append("")
+            self.user_words[self.current_word] += char
+            self.current_char += 1
+            self.total_words = len(self.user_words)
+            self.stats.signal_valid()
+            return
+
         while self.current_word >= len(self.user_words):
             self.user_words.append("")
 
@@ -53,15 +68,31 @@ class Buffer:
             self.reference_words[self.current_word]
         ):
             self.stats.signal_stop(True)
+        elif (
+            self.nospace
+            and self.current_word < self.total_words - 1
+            and len(self.user_words[self.current_word])
+            >= len(self.reference_words[self.current_word])
+        ):
+            self._next_word(count_space=False)
 
-    def _next_word(self):
+    def _next_word(self, count_space=True):
+        if self.zen:
+            self.user_words.append("")
+            self.current_word += 1
+            self.total_words = len(self.user_words)
+            self.current_char = 0
+            self.stats.signal_valid()
+            return
+
         submitted = self.current_word
         self.current_word += 1
 
-        if self.current_char > 0:
-            self.stats.signal_valid()  # space is a char after all
-        else:
-            self.stats.signal_invalid()  # space after empty word
+        if count_space:
+            if self.current_char > 0:
+                self.stats.signal_valid()  # space is a char after all
+            else:
+                self.stats.signal_invalid()  # space after empty word
 
         self.current_char = 0
 
@@ -119,6 +150,12 @@ class Buffer:
             self.text_box.update_current_word(self.current_word)
 
     def get_word(self, index):
+        if self.zen:
+            user_word = (
+                self.user_words[index] if index < len(self.user_words) else ""
+            )
+            return [(c, CharType.valid) for c in user_word]
+
         reference_word = self.reference_words[index]
         user_word = ""
 
@@ -138,6 +175,11 @@ class Buffer:
 
     @property
     def raw_chars(self):
+        if self.zen:
+            return sum(len(w) for w in self.user_words) + max(
+                0, len(self.user_words) - 1
+            )
+
         total = 0
 
         for i in range(min(self.current_word, self.total_words)):
@@ -160,6 +202,11 @@ class Buffer:
 
     @property
     def wpm_chars(self):
+        if self.zen:
+            return sum(len(w) for w in self.user_words) + max(
+                0, len(self.user_words) - 1
+            )
+
         correct = 0
         spaces = 0
 
@@ -185,6 +232,9 @@ class Buffer:
 
     @property
     def correct_words(self):
+        if self.zen:
+            return sum(1 for w in self.user_words if w)
+
         count = 0
 
         for i, w in enumerate(self.user_words):
@@ -198,6 +248,9 @@ class Buffer:
 
     @property
     def incorrect_words(self):
+        if self.zen:
+            return 0
+
         count = 0
 
         for i, w in enumerate(self.user_words):

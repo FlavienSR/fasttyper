@@ -1,7 +1,7 @@
 from .cli import initialize, get_parser, RuntimeConfig, get_config, ValueFromConfig
 from . import themes
 from .highscores import load_highscores, render_highscores, run_leaderboard
-from .report import render_session, render_stats
+from .report import render_session, render_stats, trends_from_datafile
 from .settings import run_setup
 from random import choice, random
 import argparse
@@ -181,6 +181,26 @@ examples:
         action="store",
     )
     parser.add_argument(
+        "--blind",
+        default=ValueFromConfig("blind_mode"),
+        help="blind funbox: typos are not highlighted in red",
+        action="store_true",
+    )
+    parser.add_argument(
+        "--nospace",
+        default=ValueFromConfig("nospace"),
+        help="nospace funbox: words are joined, the next word starts automatically",
+        action="store_true",
+    )
+    parser.add_argument(
+        "--goal",
+        type=int,
+        default=ValueFromConfig("goal"),
+        metavar="WPM",
+        help="wpm goal, followed live in the stats line and shown on the summary",
+        action="store",
+    )
+    parser.add_argument(
         "--punctuation",
         type=str,
         default=ValueFromConfig("punctuation"),
@@ -239,10 +259,13 @@ examples:
         highscores = load_highscores(config.get("highscores_datafile"))
         limit = config.get("highscores_limit")
         language = config.get("language")
+        trends = trends_from_datafile(config.get("summary_datafile"))
 
         if args.highscores is True:
             if sys.stdout.isatty():
-                run_leaderboard(highscores, limit=limit, language=language)
+                run_leaderboard(
+                    highscores, limit=limit, language=language, trends=trends
+                )
             else:
                 print(
                     render_highscores(
@@ -250,6 +273,7 @@ examples:
                         limit=limit,
                         sections=("time", "words"),
                         language=language,
+                        trends=trends,
                     )
                 )
             return 0
@@ -257,7 +281,11 @@ examples:
         if args.highscores.lower() == "misc":
             if sys.stdout.isatty():
                 run_leaderboard(
-                    highscores, limit=limit, language=language, only_misc=True
+                    highscores,
+                    limit=limit,
+                    language=language,
+                    only_misc=True,
+                    trends=trends,
                 )
             else:
                 print(
@@ -266,6 +294,7 @@ examples:
                         limit=limit,
                         sections=("misc",),
                         language=language,
+                        trends=trends,
                     )
                 )
             return 0
@@ -282,6 +311,7 @@ examples:
                 limit=None,
                 sections=("time", "words", "misc"),
                 language=language,
+                trends=trends,
             )
         )
         return 0
@@ -361,10 +391,20 @@ examples:
     read_ahead = (
         args.read_ahead(config) if callable(args.read_ahead) else args.read_ahead
     )
+    blind = args.blind(config) if callable(args.blind) else args.blind
+    nospace = args.nospace(config) if callable(args.nospace) else args.nospace
+    goal = args.goal(config) if callable(args.goal) else args.goal
     if master:
         expert = True
     if read_ahead == "off":
         read_ahead = None
+    if goal is not None and goal < 1:
+        parser.error("argument --goal: must be at least 1")
+
+    config.configmap["blind_mode"] = bool(blind)
+    config.configmap["nospace"] = bool(nospace)
+    if goal is not None:
+        config.configmap["goal"] = goal
     language = args.language(config) if callable(args.language) else args.language
     language_given = not callable(args.language)
 
@@ -429,6 +469,7 @@ examples:
                     expert=expert,
                     master=master,
                     read_ahead=read_ahead,
+                    nospace=nospace,
                 ),
                 tick=200 if timed else None,
                 blocking=not timed,

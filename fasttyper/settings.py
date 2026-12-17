@@ -213,6 +213,21 @@ def _build_rows(state):
                 return label
         return "off"
 
+    def boolean_row(key, label):
+        return {
+            "label": label,
+            "get": lambda: state[key],
+            "choices": lambda: [False, True],
+            "format": lambda value: "yes" if value else "no",
+            "apply": lambda value, key=key: state.__setitem__(key, value),
+        }
+
+    def goal_editor():
+        value = _ask_int("Goal wpm", state["goal"] or 100, 10, 500)
+        if value is not None:
+            state["goal"] = value
+        return True
+
     def scope_label():
         return "Duration" if state["mode"] == "time" else "Word count"
 
@@ -299,6 +314,8 @@ def _build_rows(state):
             "format": visibility_label,
             "apply": lambda value: state.__setitem__("visible_words", value),
         },
+        boolean_row("blind_mode", "Blind mode"),
+        boolean_row("nospace", "Nospace"),
         {
             "label": "Difficulty",
             "get": lambda: state["difficulty"],
@@ -312,6 +329,14 @@ def _build_rows(state):
             "choices": lambda: [raw for raw, _ in READ_AHEADS],
             "format": read_ahead_label,
             "apply": lambda value: state.__setitem__("read_ahead", value),
+        },
+        {
+            "label": "Goal",
+            "get": lambda: state["goal"],
+            "choices": lambda: [None, 60, 70, 80, 90, 100, 110, 120, 150, 200],
+            "format": lambda value: "off" if value is None else f"{value} wpm",
+            "apply": lambda value: state.__setitem__("goal", value),
+            "editor": goal_editor,
         },
     ]
 
@@ -327,6 +352,9 @@ def _collect_changes(config):
         "random_punctuation": int(config.get("random_punctuation") or 0),
         "sentence_mode": bool(config.get("sentence_mode")),
         "visible_words": config.get("visible_words"),
+        "blind_mode": bool(config.get("blind_mode")),
+        "nospace": bool(config.get("nospace")),
+        "goal": config.get("goal"),
         "difficulty": "master"
         if config.get("master")
         else ("expert" if config.get("expert") else "normal"),
@@ -362,6 +390,12 @@ def _diff(config, state):
         changes["sentence_mode"] = state["sentence_mode"]
     if state["visible_words"] != config.get("visible_words"):
         changes["visible_words"] = state["visible_words"]
+    if state["blind_mode"] != bool(config.get("blind_mode")):
+        changes["blind_mode"] = state["blind_mode"]
+    if state["nospace"] != bool(config.get("nospace")):
+        changes["nospace"] = state["nospace"]
+    if state["goal"] != config.get("goal"):
+        changes["goal"] = state["goal"]
 
     difficulty_before = (
         "master"

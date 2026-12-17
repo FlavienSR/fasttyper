@@ -234,6 +234,16 @@ class Stats:
                     "language": self.runtime_config.language,
                     "words": self.runtime_config.words,
                     "time": self.runtime_config.time,
+                    "random_capitalization": self.runtime_config.random_capitalization,
+                    "random_punctuation": self.runtime_config.random_punctuation,
+                    "sentence_mode": self.runtime_config.sentence_mode,
+                    "punctuation": self.runtime_config.punctuation,
+                    "sentence_ending": self.runtime_config.sentence_ending,
+                    "expert": self.runtime_config.expert,
+                    "master": self.runtime_config.master,
+                    "nospace": self.runtime_config.nospace,
+                    "zen": self.runtime_config.zen,
+                    "quote_length": self.runtime_config.quote_length,
                 }
             )
         return result

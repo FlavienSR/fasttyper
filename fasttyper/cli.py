@@ -34,6 +34,9 @@ class RuntimeConfig:
         expert=None,
         master=None,
         read_ahead=None,
+        nospace=None,
+        zen=False,
+        quote_length=None,
     ):
         self.words = words
         self.language = language
@@ -47,6 +50,9 @@ class RuntimeConfig:
         self.expert = expert
         self.master = master
         self.read_ahead = read_ahead
+        self.nospace = nospace
+        self.zen = zen
+        self.quote_length = quote_length
 
 
 def get_config(config_path):

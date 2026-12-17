@@ -130,6 +130,9 @@ class BorderWithImprintedStats(BorderedBox):
 
     def paint_stats(self):
         text = self.stats_template.format(stats=self.application.buffer.stats)
+        goal = self.config.get("goal")
+        if goal:
+            text += f", goal: {goal}"
         if len(text) < self.width - 2:
             self.paint_text(
                 self.stats_row,
@@ -163,6 +166,12 @@ class BufferDependentComponent(BorderWithImprintedStats):
         }
         self.reference_type = CharType.reference
 
+        if config.get("blind_mode"):
+            self.chtype_mapper[CharType.invalid] = config.get(
+                "user_input_valid_color"
+            )
+        self.nospace = bool(config.get("nospace"))
+
         self.current_word_idx = 0
         self.current_line, self.word_index = 0, 0
 
@@ -182,9 +191,21 @@ class BufferDependentComponent(BorderWithImprintedStats):
     def set_buffer(self, buffer):
         self.buffer = buffer
 
+    def sep(self):
+        return 0 if self.nospace else 1
+
     def line_len(self, index):
-        spaces = max(len(self.lines[index]) - 1, 0)
+        spaces = self.sep() * max(len(self.lines[index]) - 1, 0)
         return sum([len(w) for w in self.lines[index]]) + spaces
+
+    def update_cursor(self):
+        self.cursor_x = self.current_line
+        past_words = self.lines[self.current_line][: self.word_index]
+        self.cursor_y = (
+            sum([len(w) for w in past_words])
+            + len(past_words) * self.sep()
+            + self.buffer.current_char
+        )
 
     def paint_line(self, line_nr):
         self.move(line_nr, 0)
@@ -221,8 +242,9 @@ class BufferDependentComponent(BorderWithImprintedStats):
                 pos += 1
 
             if i != len(self.lines[line_nr]):
-                self.paint_text(line_nr, pos, " ", 0)
-                pos += 1
+                if not self.nospace:
+                    self.paint_text(line_nr, pos, " ", 0)
+                    pos += 1
 
     def fill_lines(self):
         line_nr = self.buffered_lines
@@ -236,7 +258,7 @@ class BufferDependentComponent(BorderWithImprintedStats):
             if len(word) > self.width:
                 word = word[: self.width - 1]
 
-            if self.line_len(line_nr) + len(word) + 1 > self.width:
+            if self.line_len(line_nr) + len(word) + self.sep() > self.width:
                 line_nr += 1
 
                 if line_nr >= self.height:
@@ -314,6 +336,10 @@ class BufferDependentComponent(BorderWithImprintedStats):
         First, active word is updated. It changes on added char or deleted word.
         """
 
+        line = self.lines[self.current_line]
+        while len(line) <= self.word_index:
+            line.append(self.buffer.get_word(self.current_word_idx))
+
         old_len = len(self.lines[self.current_line][self.word_index])
         self.lines[self.current_line][self.word_index] = self.buffer.get_word(
             self.current_word_idx
@@ -374,8 +400,7 @@ class TextBox(BufferDependentComponent):
             self.maxy, self.maxx = screen.getmaxyx()
             self.init(screen, application)
 
-        if self.buffered_lines < self.height:
-            self.fill_lines()
+        self.fill_lines()
 
         self.paint_stats()
 
@@ -395,6 +420,7 @@ class Summary(BorderedBox):
         super().__init__(
             config, config.get("summary_lines"), config.get("summary_border")
         )
+        self.goal = config.get("goal")
         self.logo = config.get("logo")
         self.logo_color = config.get("logo_color")
         self.resume_text = config.get("resume_text")
@@ -409,18 +435,27 @@ class Summary(BorderedBox):
                 -1, (self.width - len(self.logo)) // 2, self.logo, self.logo_color
             )
 
+    def celebrate(self, application):
+        result = getattr(application, "highscore", None)
+        return bool(result and result.get("beaten") and not result.get("failed"))
+
     def paint_resume_text(self, application):
         text = self.resume_text
         failure = getattr(application, "failure", None)
+        color = self.resume_text_color
+
         if failure:
             text = f" test failed ({failure}) - <Tab> retry, <Ctrl>C exit "
+        elif self.celebrate(application):
+            text = " ✦ new personal best ✦ <Tab> continue, <Ctrl>C exit "
+            color = self.config.get("user_input_valid_color")
 
         if len(text) <= self.width:
             self.paint_text(
                 self.height,
                 (self.width - len(text)) // 2,
                 text,
-                self.resume_text_color,
+                color,
             )
 
     def paint_stats(self, application):
@@ -429,7 +464,18 @@ class Summary(BorderedBox):
         record["pb_text"] = highscore_text(application.highscore)
         record["graph_text"] = sparkline(stats.per_second_net_wpm)
         record["worst_text"] = format_worst_words(stats.slowest_words[:3])
-        lines = [l.format_map(record) for l in self.template]
+        if self.goal:
+            if stats.wpm >= self.goal:
+                record["goal_text"] = f"{self.goal} wpm - reached ✦"
+            else:
+                record["goal_text"] = (
+                    f"{self.goal} wpm - {max(0.0, self.goal - stats.wpm):.1f} to go"
+                )
+        lines = [
+            line.format_map(record)
+            for line in self.template
+            if self.goal or "goal_text" not in line
+        ]
         max_l = max((len(l) for l in lines))
 
         if max_l > self.width:

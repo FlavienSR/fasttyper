@@ -46,6 +46,65 @@ def category_key(config, runtime_config):
     elif _modifier(runtime_config, config, "expert"):
         key += " expert"
 
+    if _modifier(runtime_config, config, "nospace"):
+        key += " nospace"
+
+    return key
+
+
+def _csv_bool(value):
+    return str(value).strip().lower() in ("true", "1")
+
+
+def _csv_int(value):
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return 0
+
+
+def row_category_key(row):
+    """Category key for a CSV data row, mirroring category_key()."""
+    mode = (row.get("mode") or "").strip()
+
+    if mode == "time":
+        key = f"time {_csv_int(row.get('time'))}"
+    elif mode == "words":
+        key = f"words {_csv_int(row.get('words'))}"
+    elif mode == "zen":
+        return "text"
+    elif mode == "quote":
+        return f"quote {(row.get('quote_length') or 'medium').strip()}"
+    elif mode:
+        return mode
+    else:
+        return None
+
+    key += f" {row.get('language') or ''}"
+
+    rc = _csv_int(row.get("random_capitalization"))
+    rp = _csv_int(row.get("random_punctuation"))
+    sm = _csv_bool(row.get("sentence_mode"))
+
+    if rc:
+        key += f" rc={rc}%"
+    if rp:
+        key += f" rp={rp}%"
+    if sm:
+        key += " sm"
+    if rp:
+        key += f" punctuation={row.get('punctuation') or ',.?!;:'}"
+    if sm:
+        key += f" sentence_ending={row.get('sentence_ending') or '.?!'}"
+
+    if _csv_bool(row.get("master")):
+        key += " master"
+    elif _csv_bool(row.get("expert")):
+        key += " expert"
+
+    if _csv_bool(row.get("nospace")):
+        key += " nospace"
+
     return key
 
 
@@ -204,7 +263,7 @@ def _green(text, color):
     return f"\033[38;5;82m{text}\033[0m" if color else text
 
 
-MISC_GROUPS = ("modifiers", "difficulty", "other languages", "custom", "text")
+MISC_GROUPS = ("modifiers", "difficulty", "quotes", "other languages", "custom", "text")
 
 
 def misc_group(key, language=None):
@@ -216,6 +275,12 @@ def misc_group(key, language=None):
     if parts[0] == "text":
         return "text"
 
+    if parts[0] == "quote":
+        return "quotes"
+
+    if "nospace" in parts:
+        return "modifiers"
+
     if any("=" in part or part == "sm" for part in parts[3:]):
         return "modifiers"
 
@@ -225,30 +290,43 @@ def misc_group(key, language=None):
     return "custom"
 
 
-def _section_lines(section, entries, limit, color, with_title=True):
+def _section_lines(section, entries, limit, color, with_title=True, trends=None):
+    from .report import sparkline
+
     entries = sorted(entries, key=lambda item: (-item[1].get("wpm", 0), item[0]))
     shown = entries[: limit or None]
     hidden = len(entries) - len(shown)
 
+    def trend_cell(key):
+        values = trends.get(key, [])[-10:]
+        if len(values) < 2:
+            return ""
+        return sparkline(values)
+
+    has_trend = trends is not None
     table = []
     for rank, (key, entry) in enumerate(shown, 1):
-        table.append(
-            (
-                f"{rank:>2}",
-                key,
-                f"{entry.get('wpm', 0):.1f}",
-                f"{entry.get('acc', 0):.1f}%",
-                f"{entry.get('raw_wpm', 0):.1f}",
-                _format_date(entry.get("date")),
-            )
-        )
+        cells = [
+            f"{rank:>2}",
+            key,
+            f"{entry.get('wpm', 0):.1f}",
+            f"{entry.get('acc', 0):.1f}%",
+            f"{entry.get('raw_wpm', 0):.1f}",
+            _format_date(entry.get("date")),
+        ]
+        if has_trend:
+            cells.append(trend_cell(key))
+        table.append(tuple(cells))
 
     if not table:
         return []
 
     widths = [max(len(cell) for cell in column) for column in zip(*table)]
     widths[1] = max(widths[1], len("category"))
-    numeric = (True, False, True, True, True, False)
+    numeric = (True, False, True, True, True, False) + ((False,) if has_trend else ())
+    header_cells = ("#", "category", "wpm", "acc", "raw", "date") + (
+        ("trend",) if has_trend else ()
+    )
 
     def line(cells, paint=None):
         parts = []
@@ -263,7 +341,7 @@ def _section_lines(section, entries, limit, color, with_title=True):
             parts.append(padded)
         return ("  " + "  ".join(parts)).rstrip()
 
-    header = line(("#", "category", "wpm", "acc", "raw", "date"))
+    header = line(header_cells)
     body = [line(cells) for cells in table]
     width = max(len(header), max(len(row) for row in body))
 
@@ -281,6 +359,7 @@ def _section_lines(section, entries, limit, color, with_title=True):
     lines.append(_dim("  " + "─" * (width - 2), color))
 
     plain = lambda text: text
+    dim_trend = lambda text: _dim(text, color)
     for rank, cells in enumerate(table):
         if rank == 0:
             paint = (
@@ -300,6 +379,8 @@ def _section_lines(section, entries, limit, color, with_title=True):
                 lambda text: _dim(text, color),
                 lambda text: _dim(text, color),
             )
+        if has_trend:
+            paint = paint + (dim_trend,)
         lines.append(line(cells, paint))
 
     if hidden:
@@ -316,6 +397,7 @@ def render_highscores(
     sections=("time", "words", "misc"),
     language=None,
     color=None,
+    trends=None,
 ):
     if color is None:
         color = sys.stdout.isatty()
@@ -343,7 +425,7 @@ def render_highscores(
             parts = [(section, groups[section])]
 
         for name, entries in parts:
-            section_lines = _section_lines(name, entries, limit, color)
+            section_lines = _section_lines(name, entries, limit, color, trends=trends)
             if not section_lines:
                 continue
             if lines:
@@ -353,7 +435,7 @@ def render_highscores(
     return "\n".join(lines) if lines else "no highscores yet"
 
 
-def run_leaderboard(highscores, limit=5, language=None, only_misc=False):
+def run_leaderboard(highscores, limit=5, language=None, only_misc=False, trends=None):
     import shutil
 
     categorized = {"time": [], "words": [], "misc": []}
@@ -414,6 +496,7 @@ def run_leaderboard(highscores, limit=5, language=None, only_misc=False):
                     cap,
                     True,
                     with_title=False,
+                    trends=trends,
                 )
             )
 

@@ -3,7 +3,7 @@ import os
 import sys
 from datetime import date, datetime, timedelta
 
-from .highscores import official_best
+from .highscores import official_best, row_category_key
 
 SPARK_CHARS = "▁▂▃▄▅▆▇█"
 LEVEL_CHARS = "·░▒▓█"
@@ -88,6 +88,22 @@ def load_rows(datafile):
 
     with open(datafile) as f:
         return [row for row in csv.DictReader(f) if row.get("start_dtime")]
+
+
+def trends_from_datafile(datafile):
+    trends = {}
+
+    for row in load_rows(datafile):
+        key = row_category_key(row)
+        if not key:
+            continue
+        try:
+            wpm = float(row.get("wpm") or 0)
+        except ValueError:
+            continue
+        trends.setdefault(key, []).append(wpm)
+
+    return trends
 
 
 def activity_by_day(rows):

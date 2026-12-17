@@ -13,7 +13,7 @@ FastTyper stays deliberately minimal and adds what matters in practice:
 - timed tests (`-t 30`) with a live countdown, not only word counts
 - scoring ported from Monkeytype's own implementation, so numbers are directly comparable with [monkeytype.com](https://monkeytype.com)
 - highscores saved per category (`-t 15 french` vs `-t 30 french` vs words tests…) with a `fasttyper -H` scoreboard
-- interactive setup (`fasttyper -S`): arrow-key menus with a live theme preview, writes your config file
+- interactive setup (`fasttyper -S`): every setting on a single editable screen with a live theme preview, writes your config file
 - optional word hiding (`visible_words`): show only the current word plus 0-3 upcoming words, monkeytype-style
 
 ## Features
@@ -88,7 +88,7 @@ Options:
 -n, --no-cursor                hide the cursor
 -H, --highscores [FILTER]      print the highscores table (optionally filtered) and exit
 -s, --stats                    print lifetime stats with an activity heatmap and exit
--S, --settings                 interactive setup wizard (arrows + theme preview), saves the config
+-S, --settings                 single-screen setup (↑↓ select, ←→ change, Esc save)
 -T, --theme NAME               color theme ('list' previews them all)
 ```
 
@@ -155,7 +155,7 @@ session: 5 tests in 2m 40s | avg wpm 91.2 | best 110.6 (time 15 french)
 
 ## Configuration
 
-FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional — pass another file with `-c`). Run `fasttyper -S` for an interactive walkthrough — arrow-key menus with a live theme preview — that writes this file. Priority is always: **explicit CLI argument > config file > defaults** — so `fasttyper -w 10` runs a 10-word test even when `time` is set in the config, and `fasttyper -t 60` overrides a config duration. Available keys and defaults:
+FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional — pass another file with `-c`). Run `fasttyper -S` for a single-screen editor: every setting with its current value, `↑↓` to select, `←→` to cycle the value, `Enter` to type a custom one (theme, language, duration, percents), `Esc` to save — the theme preview follows the selected theme live. Only changed keys are written. Priority is always: **explicit CLI argument > config file > defaults** — so `fasttyper -w 10` runs a 10-word test even when `time` is set in the config, and `fasttyper -t 60` overrides a config duration. Available keys and defaults:
 
 | Key | Default | Description |
 | --- | ------- | ----------- |

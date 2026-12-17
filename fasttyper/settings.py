@@ -1,18 +1,46 @@
 import json
 import os
 import sys
-
-from readchar import readkey
+import termios
 
 from . import themes
 from .highscores import STANDARD_TIME, STANDARD_WORDS
 
 UP = "\x1b[A"
 DOWN = "\x1b[B"
+LEFT = "\x1b[D"
+RIGHT = "\x1b[C"
 ENTER = ("\r", "\n")
 ESC = "\x1b"
 
 _ink = "\033[39m"
+
+
+def _read_key():
+    fd = sys.stdin.fileno()
+    old_settings = termios.tcgetattr(fd)
+    try:
+        attributes = termios.tcgetattr(fd)
+        attributes[3] &= ~(termios.ICANON | termios.ECHO)
+        attributes[6][termios.VMIN] = 1
+        attributes[6][termios.VTIME] = 0
+        termios.tcsetattr(fd, termios.TCSADRAIN, attributes)
+
+        sequence = os.read(fd, 1)
+        if sequence == b"\x1b":
+            attributes[6][termios.VMIN] = 0
+            attributes[6][termios.VTIME] = 1
+            termios.tcsetattr(fd, termios.TCSADRAIN, attributes)
+
+            while len(sequence) < 3:
+                more = os.read(fd, 1)
+                if not more:
+                    break
+                sequence += more
+
+        return sequence.decode(errors="replace")
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
 
 
 def _set_ink(light_background):
@@ -57,22 +85,115 @@ def _preview_lines(name):
     ]
 
 
-def _menu(prompt, options, start=0, preview=None, on_change=None):
-    index = start
+def _prompt_line(prompt, default, error=""):
+    buffer = ""
+    sys.stdout.write("\033[?25h")
+    sys.stdout.flush()
+    try:
+        while True:
+            sys.stdout.write(
+                f"\r\x1b[2K{_ink}{prompt} [{default}]: {buffer}\033[0m{_ink}{error}\033[0m"
+            )
+            sys.stdout.flush()
+
+            key = _read_key()
+            if key in ENTER:
+                return buffer
+            if key == ESC:
+                return None
+            if key in ("\x7f", "\x08"):
+                buffer = buffer[:-1]
+            elif len(key) == 1 and key >= " " and len(buffer) < 40:
+                buffer += key
+    finally:
+        sys.stdout.write("\r\x1b[2K\033[?25l")
+        sys.stdout.flush()
+
+
+def _ask_int(prompt, default, low, high):
+    error = ""
+    while True:
+        raw = _prompt_line(prompt, default, error)
+        if raw is None:
+            return None
+        if raw == "":
+            return default
+        try:
+            value = int(raw)
+        except ValueError:
+            error = "  a number, please"
+            continue
+        if low <= value <= high:
+            return value
+        error = f"  between {low} and {high}, please"
+
+
+def _input_text(prompt, default):
+    raw = _prompt_line(prompt, default)
+    if raw is None:
+        return None
+    return raw or default
+
+
+PERCENT_STEPS = list(range(0, 101, 10))
+VISIBILITIES = [
+    ("all", "all lines"),
+    (0, "current word only"),
+    (1, "current + 1 word"),
+    (2, "current + 2 words"),
+    (3, "current + 3 words"),
+]
+READ_AHEADS = [
+    (None, "off"),
+    ("easy", "easy"),
+    ("medium", "medium"),
+    ("hard", "hard"),
+]
+DIFFICULTIES = ["normal", "expert", "master"]
+
+
+def _sync_theme(name):
+    background = (themes.get_theme_overrides(name) or {}).get("background")
+    themes.set_terminal_background(background)
+    _set_ink(_is_light(background))
+
+
+def _cycle(row, direction):
+    choices = row["choices"]()
+    current = row["get"]()
+
+    if current in choices:
+        index = (choices.index(current) + direction) % len(choices)
+        value = choices[index]
+    else:
+        value = choices[0] if direction > 0 else choices[-1]
+
+    row["apply"](value)
+    if row.get("on_apply"):
+        row["on_apply"](value)
+
+
+def _run_table(rows):
+    selected = 0
     rendered = False
 
     while True:
-        if on_change:
-            on_change(index)
+        lines = [f"{_ink}\033[1m ~ FastTyper setup ~ \033[0m", ""]
 
-        lines = [f"{_ink}\033[1m{prompt}\033[0m"]
-        if preview:
-            lines.extend(preview(options[index]))
-        for i, option in enumerate(options):
-            if i == index:
-                lines.append(f"  \033[1;32m❯ {option}\033[0m")
+        for index, row in enumerate(rows):
+            label = row["label"]() if callable(row["label"]) else row["label"]
+            value = row["format"](row["get"]())
+            if index == selected:
+                lines.append(f"  \033[1;32m❯ {label:<17}{value}\033[0m")
             else:
-                lines.append(f"    \033[2m{_ink}{option}\033[0m")
+                lines.append(f"    {_ink}{label:<17}\033[2m{value}\033[0m")
+
+        lines.append("")
+        lines.extend(_preview_lines(rows[0]["get"]()))
+        lines.append("")
+        lines.append(
+            f"  \033[2m{_ink}↑↓ move   ←→ change   Enter edit   Esc save & quit\033[0m"
+        )
 
         if rendered:
             sys.stdout.write(f"\x1b[{len(lines)}A")
@@ -82,212 +203,213 @@ def _menu(prompt, options, start=0, preview=None, on_change=None):
             sys.stdout.write(f"\x1b[2K{line}\n")
         sys.stdout.flush()
 
-        key = readkey()
+        key = _read_key()
         if key in ENTER:
-            return index
-        if key == UP:
-            index = (index - 1) % len(options)
+            editor = rows[selected].get("editor")
+            if editor:
+                editor()
+                continue
+            _cycle(rows[selected], 1)
+        elif key == UP:
+            selected = (selected - 1) % len(rows)
         elif key == DOWN:
-            index = (index + 1) % len(options)
+            selected = (selected + 1) % len(rows)
+        elif key in (LEFT, RIGHT):
+            _cycle(rows[selected], 1 if key == RIGHT else -1)
         elif key == ESC:
-            raise KeyboardInterrupt
+            return
 
 
-def _ask_int(prompt, default, low, high):
-    while True:
-        sys.stdout.write("\033[?25h")
-        sys.stdout.flush()
-        try:
-            raw = input(f"{_ink}{prompt} [{default}]: \033[0m").strip()
-        except EOFError:
-            raise KeyboardInterrupt
-        finally:
-            sys.stdout.write("\033[?25l")
-            sys.stdout.flush()
-        try:
-            value = int(raw)
-        except ValueError:
-            if raw == "":
-                return default
-            print(f"{_ink}  a number, please\033[0m")
-            continue
-        if low <= value <= high:
-            return value
-        print(f"{_ink}  between {low} and {high}, please\033[0m")
+def _edit_language(state):
+    value = _input_text("Language name", state["language"])
+    if value is not None:
+        state["language"] = value
+    return True
 
 
-def _choose_theme(config):
-    names = themes.theme_names()
-    current = config.theme_name
-    start = names.index(current) if current in names else 0
+def _build_rows(state):
+    def language_choices():
+        options = _cached_languages()
+        if state["language"] not in options:
+            options.append(state["language"])
+        return options
 
-    def on_change(index):
-        background = (themes.get_theme_overrides(names[index]) or {}).get(
-            "background"
-        )
-        themes.set_terminal_background(background)
-        _set_ink(_is_light(background))
+    def visibility_label(value):
+        for raw, label in VISIBILITIES:
+            if raw == value:
+                return label
+        return str(value)
 
-    return names[_menu(
-        "Theme — the terminal background follows the selection:",
-        names,
-        start,
-        preview=_preview_lines,
-        on_change=on_change,
-    )]
+    def read_ahead_label(value):
+        for raw, label in READ_AHEADS:
+            if raw == value:
+                return label
+        return "off"
 
+    def scope_label():
+        return "Duration" if state["mode"] == "time" else "Word count"
 
-def _choose_language(config):
-    current = config.get("language")
-    options = _cached_languages()
-    if current not in options:
-        options.append(current)
-    options.append("other…")
+    def scope_choices():
+        return list(STANDARD_TIME if state["mode"] == "time" else STANDARD_WORDS)
 
-    choice = options[_menu(
-        "Language — any other name downloads on first test:",
-        options,
-        options.index(current) if current in options else 0,
-    )]
+    def scope_format(value):
+        return f"{value}s" if state["mode"] == "time" else str(value)
 
-    if choice == "other…":
-        sys.stdout.write("\033[?25h")
-        sys.stdout.flush()
-        try:
-            choice = input(f"{_ink}Language name: \033[0m").strip()
-        except EOFError:
-            raise KeyboardInterrupt
-        finally:
-            sys.stdout.write("\033[?25l")
-            sys.stdout.flush()
-        if not choice:
-            choice = current
-
-    return choice
-
-
-def _choose_mode_and_value(config):
-    timed = config.get("time") is not None
-    mode = ("time", "words")[_menu(
-        "Test mode:",
-        ("time", "words"),
-        0 if timed else 1,
-    )]
-
-    if mode == "time":
-        options = [str(s) for s in STANDARD_TIME] + ["custom…"]
-        pick = options[_menu("Duration in seconds:", options, 0)]
-        if pick == "custom…":
-            return mode, _ask_int(
-                "Duration in seconds", int(config.get("time") or 15), 1, 3600
-            )
-        return mode, int(pick)
-
-    options = [str(s) for s in STANDARD_WORDS] + ["custom…"]
-    pick = options[_menu("Word count:", options, 0)]
-    if pick == "custom…":
-        return mode, _ask_int(
-            "Word count",
-            config.get("amount") if config.get("time") is None else 25,
+    def scope_editor():
+        value = _ask_int(
+            "Duration in seconds" if state["mode"] == "time" else "Word count",
+            state["time"] if state["mode"] == "time" else state["amount"],
             1,
-            1000,
+            3600 if state["mode"] == "time" else 1000,
         )
-    return mode, int(pick)
+        if value is not None:
+            state["time" if state["mode"] == "time" else "amount"] = value
+        return True
+
+    def percent_row(key, label):
+        def editor():
+            value = _ask_int(label, state[key], 0, 100)
+            if value is not None:
+                state[key] = value
+            return True
+
+        return {
+            "label": label,
+            "get": lambda: state[key],
+            "choices": lambda: PERCENT_STEPS,
+            "format": lambda value: f"{value}%",
+            "apply": lambda value, key=key: state.__setitem__(key, value),
+            "editor": editor,
+        }
+
+    return [
+        {
+            "label": "Theme",
+            "get": lambda: state["theme"],
+            "choices": lambda: themes.theme_names(),
+            "format": lambda value: value,
+            "apply": lambda value: state.__setitem__("theme", value),
+            "on_apply": _sync_theme,
+        },
+        {
+            "label": "Language",
+            "get": lambda: state["language"],
+            "choices": language_choices,
+            "format": lambda value: value,
+            "apply": lambda value: state.__setitem__("language", value),
+            "editor": lambda: _edit_language(state),
+        },
+        {
+            "label": "Test mode",
+            "get": lambda: state["mode"],
+            "choices": lambda: ["time", "words"],
+            "format": lambda value: value,
+            "apply": lambda value: state.__setitem__("mode", value),
+        },
+        {
+            "label": scope_label,
+            "get": lambda: state["time"] if state["mode"] == "time" else state["amount"],
+            "choices": scope_choices,
+            "format": scope_format,
+            "apply": lambda value: state.__setitem__(
+                "time" if state["mode"] == "time" else "amount", value
+            ),
+            "editor": scope_editor,
+        },
+        percent_row("random_capitalization", "Capitalization"),
+        percent_row("random_punctuation", "Punctuation"),
+        {
+            "label": "Sentence mode",
+            "get": lambda: state["sentence_mode"],
+            "choices": lambda: [False, True],
+            "format": lambda value: "yes" if value else "no",
+            "apply": lambda value: state.__setitem__("sentence_mode", value),
+        },
+        {
+            "label": "Words visibility",
+            "get": lambda: state["visible_words"],
+            "choices": lambda: [raw for raw, _ in VISIBILITIES],
+            "format": visibility_label,
+            "apply": lambda value: state.__setitem__("visible_words", value),
+        },
+        {
+            "label": "Difficulty",
+            "get": lambda: state["difficulty"],
+            "choices": lambda: DIFFICULTIES,
+            "format": lambda value: value,
+            "apply": lambda value: state.__setitem__("difficulty", value),
+        },
+        {
+            "label": "Read ahead",
+            "get": lambda: state["read_ahead"],
+            "choices": lambda: [raw for raw, _ in READ_AHEADS],
+            "format": read_ahead_label,
+            "apply": lambda value: state.__setitem__("read_ahead", value),
+        },
+    ]
 
 
-def _choose_percent(config, key, label):
-    current = int(config.get(key))
-    options = [f"{value}%" for value in (0, 10, 25, 50, 75, 100)] + ["custom…"]
-    highlighted = options.index(f"{current}%") if f"{current}%" in options else -1
-    pick = options[_menu(f"{label}:", options, highlighted)]
+def _collect_changes(config):
+    state = {
+        "theme": config.theme_name,
+        "language": config.get("language"),
+        "mode": "time" if config.get("time") is not None else "words",
+        "time": int(config.get("time") or 30),
+        "amount": int(config.get("amount") or 25),
+        "random_capitalization": int(config.get("random_capitalization") or 0),
+        "random_punctuation": int(config.get("random_punctuation") or 0),
+        "sentence_mode": bool(config.get("sentence_mode")),
+        "visible_words": config.get("visible_words"),
+        "difficulty": "master"
+        if config.get("master")
+        else ("expert" if config.get("expert") else "normal"),
+        "read_ahead": config.get("read_ahead")
+        if config.get("read_ahead") in (None, "easy", "medium", "hard")
+        else None,
+    }
 
-    if pick == "custom…":
-        return _ask_int(f"{label} percent", current, 0, 100)
-    return int(pick.rstrip("%"))
+    _run_table(_build_rows(state))
+    return _diff(config, state)
 
 
-def _questionnaire(config, raw):
+def _diff(config, state):
     changes = {}
 
-    theme = _choose_theme(config)
-    if theme != config.theme_name:
-        changes["theme"] = theme
+    if state["theme"] != config.theme_name:
+        changes["theme"] = state["theme"]
+    if state["language"] != config.get("language"):
+        changes["language"] = state["language"]
 
-    language = _choose_language(config)
-    if language != config.get("language"):
-        changes["language"] = language
-
-    mode, value = _choose_mode_and_value(config)
-    if mode == "time":
-        if value != config.get("time") or "amount" in raw:
-            changes["time"] = value
+    timed_before = config.get("time") is not None
+    if state["mode"] == "time":
+        if not timed_before or state["time"] != config.get("time"):
+            changes["time"] = state["time"]
     else:
-        if value != config.get("amount") or "time" in raw:
-            changes["amount"] = value
+        if timed_before or state["amount"] != config.get("amount"):
+            changes["amount"] = state["amount"]
 
-    for key, label in (
-        ("random_capitalization", "Randomly capitalized words"),
-        ("random_punctuation", "Words with appended punctuation"),
-    ):
-        value = _choose_percent(config, key, label)
-        if value != int(config.get(key)):
-            changes[key] = value
+    for key in ("random_capitalization", "random_punctuation"):
+        if state[key] != int(config.get(key) or 0):
+            changes[key] = state[key]
+    if state["sentence_mode"] != bool(config.get("sentence_mode")):
+        changes["sentence_mode"] = state["sentence_mode"]
+    if state["visible_words"] != config.get("visible_words"):
+        changes["visible_words"] = state["visible_words"]
 
-    current_sm = bool(config.get("sentence_mode"))
-    sm = ("no", "yes")[_menu(
-        "Sentence mode, uppercase after dots:",
-        ("no", "yes"),
-        1 if current_sm else 0,
-    )] == "yes"
-    if sm != current_sm:
-        changes["sentence_mode"] = sm
-
-    values = ["all", 0, 1, 2, 3]
-    labels = [
-        "all lines",
-        "current word only",
-        "current + 1 word",
-        "current + 2 words",
-        "current + 3 words",
-    ]
-    current = config.get("visible_words")
-    highlighted = values.index(current) if current in values else 0
-    value = values[_menu("Words visibility:", labels, highlighted)]
-    if value != current:
-        changes["visible_words"] = value
-
-    current_difficulty = (
+    difficulty_before = (
         "master"
         if config.get("master")
         else ("expert" if config.get("expert") else "normal")
     )
-    difficulty = ("normal", "expert", "master")[
-        _menu(
-            "Difficulty:",
-            (
-                "normal",
-                "expert - fail on a wrong word submission",
-                "master - fail on a single wrong keypress",
-            ),
-            ("normal", "expert", "master").index(current_difficulty),
-        )
-    ]
-    if difficulty != current_difficulty:
-        changes["expert"] = difficulty == "expert"
-        changes["master"] = difficulty == "master"
-
-    values = [None, "easy", "medium", "hard"]
-    labels = [
-        "off",
-        "easy - current word hidden",
-        "medium - current + next word hidden",
-        "hard - current + next two words hidden",
-    ]
-    current = config.get("read_ahead")
-    highlighted = values.index(current) if current in values else 0
-    value = values[_menu("Read ahead:", labels, highlighted)]
-    if value != current:
-        changes["read_ahead"] = value
+    if state["difficulty"] != difficulty_before:
+        changes["expert"] = state["difficulty"] == "expert"
+        changes["master"] = state["difficulty"] == "master"
+    if state["read_ahead"] != (
+        config.get("read_ahead")
+        if config.get("read_ahead") in (None, "easy", "medium", "hard")
+        else None
+    ):
+        changes["read_ahead"] = state["read_ahead"]
 
     return changes
 
@@ -302,7 +424,7 @@ def run_setup(config, config_path):
 
     sys.stdout.write("\033[?25l")
     try:
-        changes = _questionnaire(config, raw)
+        changes = _collect_changes(config)
     except KeyboardInterrupt:
         print("\nAborted, config unchanged")
         return False

@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 import termios
 
@@ -35,3 +36,57 @@ def read_key():
         return sequence.decode(errors="replace")
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+
+
+ANSI_CODE = re.compile(r"\033\[[0-9;]*m")
+
+
+def truncate_ansi(line, width):
+    out = []
+    visible = 0
+    colored = False
+    index = 0
+    while index < len(line):
+        match = ANSI_CODE.match(line, index)
+        if match:
+            out.append(match.group())
+            colored = True
+            index = match.end()
+            continue
+        if visible >= width:
+            break
+        out.append(line[index])
+        visible += 1
+        index += 1
+    if colored:
+        out.append("\033[0m")
+    return "".join(out)
+
+
+def print_frame(lines, last_height):
+    """Redraw a frame in place; returns the new height for the next call."""
+    import shutil
+
+    width = shutil.get_terminal_size().columns - 1
+    lines = [
+        truncate_ansi(part, width)
+        for line in lines
+        for part in (str(line).splitlines() or [""])
+    ] or [""]
+
+    if last_height:
+        sys.stdout.write(f"\x1b[{last_height - 1}A")
+    sys.stdout.write("\r")
+
+    for line_text in lines[:-1]:
+        sys.stdout.write(f"\x1b[2K{line_text}\n")
+    sys.stdout.write(f"\x1b[2K{lines[-1]}")
+
+    new_height = len(lines)
+    if last_height > new_height:
+        extra = last_height - new_height
+        sys.stdout.write(f"\x1b[{extra}B")
+        for _ in range(extra):
+            sys.stdout.write("\x1b[2K\x1b[1A")
+    sys.stdout.flush()
+    return new_height

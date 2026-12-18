@@ -249,10 +249,7 @@ class BufferDependentComponent(BorderWithImprintedStats):
 
             hide_untyped = (
                 self.read_ahead_window is not None
-                and (
-                    word_index >= 1
-                    or self.buffer.stats.started
-                )
+                and self.buffer.stats.started
                 and self.current_word_idx
                 <= word_index
                 <= self.current_word_idx + self.read_ahead_window

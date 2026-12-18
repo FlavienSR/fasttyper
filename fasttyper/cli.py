@@ -35,6 +35,7 @@ class RuntimeConfig:
         master=None,
         read_ahead=None,
         nospace=None,
+        weak_words=None,
         zen=False,
         quote_length=None,
     ):
@@ -51,6 +52,7 @@ class RuntimeConfig:
         self.master = master
         self.read_ahead = read_ahead
         self.nospace = nospace
+        self.weak_words = weak_words
         self.zen = zen
         self.quote_length = quote_length
 

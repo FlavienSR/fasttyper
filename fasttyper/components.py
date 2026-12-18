@@ -186,6 +186,7 @@ class BufferDependentComponent(BorderWithImprintedStats):
         self.current_line, self.word_index = 0, 0
         self.ghost = bool(config.get("ghost"))
         self.ghost_color = config.get("ghost_color")
+        self.ghost_replay = bool(config.get("ghost_replay"))
 
         visible_words = config.get("visible_words")
         self.visible_limit = (
@@ -442,7 +443,17 @@ class TextBox(BufferDependentComponent):
         if not stats.pb_wpm or not stats.started or stats.stop_dtime:
             return
 
-        offset = int(stats.pb_wpm * 5 / 60 * stats.elapsed_seconds)
+        replay = self.ghost_replay and getattr(application, "ghost_replay", None)
+        if replay:
+            elapsed = stats.elapsed_seconds
+            offset = 0
+            for seconds, chars in replay:
+                if seconds <= elapsed:
+                    offset = chars
+                else:
+                    break
+        else:
+            offset = int(stats.pb_wpm * 5 / 60 * stats.elapsed_seconds)
         position = self._ghost_position(offset)
         if position is None:
             return

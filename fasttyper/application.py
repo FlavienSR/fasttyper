@@ -3,7 +3,9 @@ import readchar
 
 from .highscores import category_key, load_highscores, update_highscore
 from . import motivation
+from . import replay
 from . import weakspots
+from . import weakwords
 
 
 class Application:
@@ -16,8 +18,14 @@ class Application:
         self.time_limit = buffer.stats.runtime_config.time
         self.highscore = None
         self.motivation = None
+        self.ghost_replay = None
         self.session_records = session_records if session_records is not None else []
         self.buffer.stats.pb_wpm = self.lookup_highscore()
+        if self.buffer.stats.pb_wpm and config.get("ghost_replay"):
+            self.ghost_replay = replay.load(
+                config.get("replays_datafile"),
+                category_key(config, self.buffer.stats.runtime_config),
+            )
 
     def lookup_highscore(self):
         entry = load_highscores(self.config.get("highscores_datafile")).get(
@@ -73,6 +81,17 @@ class Application:
 
         weakspots.save(path, weakspots.merge(weakspots.load(path), letters))
 
+    def _record_weakwords(self):
+        path = self.config.get("weakwords_datafile")
+        if not path:
+            return
+
+        words = weakwords.record_test(self.buffer, self.buffer.stats)
+        if not words:
+            return
+
+        weakwords.save(path, weakwords.merge(weakwords.load(path), words))
+
     def summarize(self):
         if self.finished:
             self.failure = self.buffer.failed
@@ -84,8 +103,18 @@ class Application:
                 self.highscore = None
             else:
                 self.highscore = update_highscore(self.config, self.buffer.stats)
+                if self.highscore and self.highscore.get("beaten"):
+                    replay.save(
+                        self.config.get("replays_datafile"),
+                        category_key(self.config, self.buffer.stats.runtime_config),
+                        [
+                            [seconds, chars]
+                            for seconds, chars, _, _ in self.buffer.stats.progress
+                        ],
+                    )
             if not self.failure and not zen:
                 self._record_weakspots()
+                self._record_weakwords()
             self.motivation = motivation.summarize_motivation(
                 self.config, self.buffer.stats, self.highscore, self.failure, zen
             )

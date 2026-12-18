@@ -2,6 +2,7 @@ import curses
 import sys
 from . import themes
 from .application import StoppingSignal
+from .tui import set_cursor_shape
 
 
 class Interface:
@@ -100,6 +101,7 @@ class Interface:
             curses.curs_set(0)
         else:
             curses.curs_set(1)
+            set_cursor_shape(self.application.config.get("cursor_style"))
 
         while self.application.running():
             self.update(screen)

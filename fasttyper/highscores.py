@@ -53,6 +53,9 @@ def category_key(config, runtime_config):
     if _modifier(runtime_config, config, "nospace"):
         key += " nospace"
 
+    if _modifier(runtime_config, config, "weak_words"):
+        key += " weakwords"
+
     return key
 
 
@@ -110,6 +113,9 @@ def row_category_key(row):
 
     if _csv_bool(row.get("nospace")):
         key += " nospace"
+
+    if _csv_bool(row.get("weak_words")):
+        key += " weakwords"
 
     return key
 

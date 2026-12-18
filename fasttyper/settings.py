@@ -362,6 +362,7 @@ def _build_rows(state):
             "apply": lambda value: state.__setitem__("read_ahead", value),
         },
         boolean_row("weak_spots", "Weak spots"),
+        boolean_row("weak_words", "Weak words"),
         boolean_row("ghost", "Ghost PB"),
     ]
 
@@ -388,6 +389,7 @@ def _collect_changes(config):
         if config.get("quote_length") in QUOTE_LENGTHS
         else "medium",
         "weak_spots": bool(config.get("weak_spots")),
+        "weak_words": bool(config.get("weak_words")),
         "ghost": bool(config.get("ghost")),
         "difficulty": "master"
         if config.get("master")
@@ -460,6 +462,8 @@ def _diff(config, state):
 
     if state["weak_spots"] != bool(config.get("weak_spots")):
         changes["weak_spots"] = state["weak_spots"]
+    if state["weak_words"] != bool(config.get("weak_words")):
+        changes["weak_words"] = state["weak_words"]
     if state["ghost"] != bool(config.get("ghost")):
         changes["ghost"] = state["ghost"]
 

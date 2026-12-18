@@ -91,8 +91,19 @@ def save_progress(path, progress):
 
 
 def add_xp(progress, gain):
-    progress["xp"] = int(progress.get("xp", 0)) + int(gain)
+    gain = int(gain)
+    progress["xp"] = int(progress.get("xp", 0)) + gain
+    daily = progress.setdefault("xp_daily", {})
+    today = str(date.today())
+    daily[today] = daily.get(today, 0) + gain
     return progress
+
+
+def daily_goal_status(progress, goal):
+    if not goal or goal <= 0:
+        return None
+    earned = progress.get("xp_daily", {}).get(str(date.today()), 0)
+    return earned, int(goal)
 
 
 def record_daily(progress, day, wpm, accuracy):

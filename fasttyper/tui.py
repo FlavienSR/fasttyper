@@ -63,6 +63,27 @@ def truncate_ansi(line, width):
     return "".join(out)
 
 
+def set_cursor_shape(style):
+    """Apply a DECSCUSR cursor shape; best-effort, no-op when unsupported."""
+    shapes = {"block": 2, "underline": 4, "bar": 6}
+    code = shapes.get(style)
+    if not code:
+        return
+    try:
+        with open("/dev/tty", "w") as tty:
+            tty.write(f"\x1b[{code} q")
+    except OSError:
+        pass
+
+
+def reset_cursor_shape():
+    try:
+        with open("/dev/tty", "w") as tty:
+            tty.write("\x1b[0 q")
+    except OSError:
+        pass
+
+
 def print_frame(lines, last_height):
     """Redraw a frame in place; returns the new height for the next call."""
     import shutil

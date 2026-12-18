@@ -182,6 +182,7 @@ def build_stats_pages(
     progress_path=None,
     weakspots_path=None,
     keyboard_layout="qwerty",
+    daily_goal=None,
 ):
     """Returns a list of (title, lines) stat pages, or [] when no data."""
     if color is None:
@@ -234,10 +235,14 @@ def build_stats_pages(
     pages = [("overview", overview)]
 
     progression = _progression_lines(
-        rows, today, color, progress_path
+        rows, today, color, progress_path, daily_goal
     )
     if progression:
         pages.append(("progression", progression))
+
+    curve = _curve_lines(rows, today, color)
+    if curve:
+        pages.append(("curve", curve))
 
     if weakspots_path:
         board = motivation.keyboard_heatmap(
@@ -267,6 +272,7 @@ def render_stats(
     progress_path=None,
     weakspots_path=None,
     keyboard_layout="qwerty",
+    daily_goal=None,
 ):
     pages = build_stats_pages(
         datafile,
@@ -277,6 +283,7 @@ def render_stats(
         progress_path=progress_path,
         weakspots_path=weakspots_path,
         keyboard_layout=keyboard_layout,
+        daily_goal=daily_goal,
     )
 
     if not pages:
@@ -331,7 +338,71 @@ def run_stats_browser(pages, color=True):
         pass
 
 
-def _progression_lines(rows, today, color, progress_path):
+def _curve_lines(rows, today, color, days=30, height=9):
+    per_day = {}
+    for row in rows:
+        day = (row.get("start_dtime") or "")[:10]
+        try:
+            per_day.setdefault(day, []).append(float(row["wpm"]))
+        except (KeyError, ValueError):
+            continue
+
+    columns = [today - timedelta(days=offset) for offset in range(days - 1, -1, -1)]
+    values = [per_day.get(str(day)) for day in columns]
+    averages = [
+        sum(w) / len(w) if w else None for w in values
+    ]
+    valid = [v for v in averages if v is not None]
+    if len(valid) < 2:
+        return []
+
+    low = min(valid)
+    high = max(valid)
+    span = (high - low) or 1.0
+
+    def row_for(value):
+        return int(round((value - low) / span * (height - 1)))
+
+    grid = [[" "] * days for _ in range(height)]
+    points = [
+        (index, row_for(value))
+        for index, value in enumerate(averages)
+        if value is not None
+    ]
+
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        steps = max(abs(x1 - x0), abs(y1 - y0))
+        for step in range(steps + 1):
+            x = x0 + (x1 - x0) * step // steps
+            y = y0 + (y1 - y0) * step // steps
+            grid[height - 1 - y][x] = "·"
+
+    for x, y in points:
+        grid[height - 1 - y][x] = "•"
+
+    lines = [
+        (
+            f"{_dim('curve (last 30 days):', color)} {_bold(f'{sum(valid) / len(valid):.1f} wpm avg', color)} "
+            f"{_dim(f'· {low:.1f} low · {high:.1f} high · {high - low:+.1f} range', color)}"
+        )
+    ]
+    for index, grid_row in enumerate(grid):
+        value = high - (high - low) * index / (height - 1)
+        label = f"{value:4.0f} ┤" if index in (0, height - 1) else "     │"
+        lines.append(label + "".join(grid_row))
+    lines.append("     └" + "─" * days)
+    lines.append(
+        _dim(
+            f"      {columns[0].strftime('%d/%m')}"
+            + " " * (days - 12)
+            + f"{columns[-1].strftime('%d/%m')} today",
+            color,
+        )
+    )
+    return lines
+
+
+def _progression_lines(rows, today, color, progress_path, daily_goal=None):
     plain_lines = []
 
     weekly = motivation.weekly_report(rows, today)
@@ -395,5 +466,16 @@ def _progression_lines(rows, today, color, progress_path):
             f"{_dim('level:', color)} {_bold(f'{level} · {title}', color)} "
             f"{_dim(f'({xp_total} xp)', color)}   {daily_line}"
         )
+
+        goal = motivation.daily_goal_status(progress, daily_goal)
+        if goal:
+            earned, target = goal
+            filled = max(0, min(10, earned * 10 // target))
+            bar = "█" * filled + "░" * (10 - filled)
+            mark = f" {_green('done!', color)}" if earned >= target else ""
+            plain_lines.append(
+                f"{_dim('goal:', color)} {bar} "
+                f"{_bold(f'{earned}/{target} xp today', color)}{mark}"
+            )
 
     return plain_lines

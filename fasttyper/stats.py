@@ -245,6 +245,7 @@ class Stats:
                     "expert": self.runtime_config.expert,
                     "master": self.runtime_config.master,
                     "nospace": self.runtime_config.nospace,
+                    "weak_words": self.runtime_config.weak_words,
                     "zen": self.runtime_config.zen,
                     "quote_length": self.runtime_config.quote_length,
                 }

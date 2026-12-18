@@ -38,12 +38,16 @@ FastTyper stays deliberately minimal and adds what matters in practice:
 - **Quote mode** — `fasttyper -q [short|medium|long|thicc]` types a random quote from Monkeytype's quote library (fetched once per language, then cached); its own `quote <length> <language>` highscore category
 - **Zen mode** — `fasttyper -z`: no text to type, write freely and watch your live wpm; `Esc` ends the test and shows your stats (Tab still chains another one); nothing touches your highscores
 - **Weak spots** — `fasttyper --weak-spots`: every finished test records how slow and how error-prone each letter is, and the next tests bias their words towards your worst letters; the stats line shows them (`weak: e,a,r`)
+- **Weak words** — `fasttyper --weak-words`: same idea at word level — your slowest and most fumbled words (kept in `weakwords.json`) come back far more often in the next tests; own highscore category (`weakwords` modifier)
 - **Blind funbox** — `fasttyper --blind`: typos are painted like valid input, so you can't see your mistakes (monkeytype's blind mode)
 - **Nospace funbox** — `fasttyper --nospace`: words are joined without spaces and the next word starts automatically as soon as one is complete
 - **XP & levels** — every finished test earns xp (`wpm × accuracy² × minutes`); 15 level titles from turtle to warp speed, shown on the summary and in `fasttyper -A`
 - **66 achievements with xp rewards** — speed, accuracy, volume, streaks, personal bests, difficulty, funboxes, quotes, zen, daily challenges and more; unlocking one grants its xp on the spot (banner on the summary); `fasttyper -A` opens a paginated browser, one page per family, with locked/unlocked state and rewards (piped output prints everything flat)
 - **Daily challenge** — `fasttyper -d`: 25 words seeded from the date and language, identical for the whole day, its own highscore category and a done/not-done status in the stats
-- **Ghost PB** — `fasttyper --ghost`: race a ghost cursor moving at your personal best pace; a thin dim bar between words, an underline on letters, color tunable with `ghost_color`
+- **Ghost PB** — `fasttyper --ghost`: race a ghost cursor at your personal best pace; by default it replays the **actual keystroke rhythm** of the run that set the record (stored per category, `ghost_replay: false` for constant pace); a thin dim bar between words, an underline on letters, color tunable with `ghost_color`
+- **Daily xp goal** — `daily_goal` (default 500, `0` disables): a progress bar in the progression page of `fasttyper -s` with today's earned xp
+- **Progression curve** — a `curve` page in `fasttyper -s`: average wpm per day over the last 30 days, drawn as an ASCII line chart
+- **Cursor shape** — `cursor_style`: `block`, `underline` or `bar` (needs the terminal caret visible, i.e. not `no_cursor`); restored on exit
 - **Trend sparklines** — the leaderboard shows, next to each official record, a sparkline of your last ten wpm in that category, so you see whether you are progressing
 - **Themes** — 23 built-in color themes (`dracula`, `nord`, `gruvbox`, `solarized`, `hacker`, `mono`, `serika`, `monokai`, `tokyonight`, `catppuccin`, `rosepine`, `kanagawa`, `everforest`, `onedark`, `synthwave84`, `nightfox`, `ayu`, `abyss`, `vercel`, `zenburn`, `paper`, `solarized_light`…), previewable with `fasttyper -T list`, set with `-T` or `"theme"` in the config; each theme also sets the terminal background while a test runs (disable with `"background": false`, or force any color with `"background": "#rrggbb"`) and paints the game area itself, so light themes stay readable even on terminals that ignore background changes
 
@@ -103,6 +107,7 @@ Options:
 -q, --quote [LENGTH]           quote mode: short, medium, long or thicc
 -z, --zen                      zen mode: free typing, Esc ends the test
 -ws, --weak-spots              bias words towards your slowest, most error-prone letters
+-ww, --weak-words              bias words towards the words you type slowest and fumble most
 --punctuation CHARS            punctuation pool for -rp
 --sentence-ending CHARS        characters that end a sentence for -sm
 -c, --config FILE              config file (default ~/.config/fasttyper/config.json)
@@ -225,8 +230,14 @@ FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional 
 | `quote_length` | `null` | quote mode by default: `"short"`, `"medium"`, `"long"` or `"thicc"` |
 | `zen` | `false` | zen mode by default: free typing, `Esc` ends the test |
 | `weak_spots` | `false` | bias words towards your slowest, most error-prone letters |
+| `weak_words` | `false` | bias words towards the words you type slowest and fumble most (`--weak-words`) |
+| `weakwords_datafile` | `"~/.cache/fasttyper/weakwords.json"` | per-word weakness stats |
+| `daily_goal` | `500` | daily xp goal shown as a progress bar in `fasttyper -s` (`0` disables) |
 | `ghost` | `false` | race a ghost cursor moving at your personal best pace (`--ghost`) — a thin bar between words, an underline on letters (letters keep their color) |
 | `ghost_color` | `240` | color of the ghost bar (between words only) — 240 is a discreet dark grey; adjust to taste |
+| `ghost_replay` | `true` | ghost races your recorded keystroke rhythm instead of a constant pace |
+| `replays_datafile` | `"~/.cache/fasttyper/replays.json"` | keystroke timelines of your record runs, per category |
+| `cursor_style` | `"default"` | terminal caret shape: `block`, `underline` or `bar` (ignored with `no_cursor`) |
 | `weakspots_datafile` | `"~/.cache/fasttyper/weakspots.json"` | per-letter weakness stats |
 | `no_cursor` | `false` | hide the cursor |
 | `unclutter_backspace` | `false` | swap backspace handling |

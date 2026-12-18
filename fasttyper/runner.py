@@ -2,6 +2,8 @@ from .cli import initialize, get_parser, RuntimeConfig, get_config, ValueFromCon
 from . import motivation
 from . import themes
 from . import weakspots
+from . import weakwords
+from . import replay
 from .highscores import load_highscores, render_highscores, run_leaderboard, QUOTE_LENGTHS
 from .report import (
     build_stats_pages,
@@ -10,6 +12,7 @@ from .report import (
     trends_from_datafile,
 )
 from .settings import run_setup
+from .tui import reset_cursor_shape
 from datetime import date
 from random import Random, choice, choices, random
 import argparse
@@ -288,6 +291,13 @@ examples:
         action="store_true",
     )
     parser.add_argument(
+        "-ww",
+        "--weak-words",
+        default=ValueFromConfig("weak_words"),
+        help="bias words towards the words you type slowest and get wrong most",
+        action="store_true",
+    )
+    parser.add_argument(
         "--ghost",
         default=ValueFromConfig("ghost"),
         help="race a ghost cursor moving at your personal best pace",
@@ -437,6 +447,7 @@ examples:
             progress_path=motivation.progress_path(config),
             weakspots_path=config.get("weakspots_datafile"),
             keyboard_layout=config.get("keyboard_layout"),
+            daily_goal=config.get("daily_goal"),
         )
 
         if not pages:
@@ -519,6 +530,9 @@ examples:
     weak_spots = (
         args.weak_spots(config) if callable(args.weak_spots) else args.weak_spots
     )
+    weak_words = (
+        args.weak_words(config) if callable(args.weak_words) else args.weak_words
+    )
     ghost = args.ghost(config) if callable(args.ghost) else args.ghost
     daily = bool(args.daily)
     if daily and (quote_length or zen):
@@ -532,6 +546,7 @@ examples:
     config.configmap["nospace"] = bool(nospace)
     config.configmap["ghost"] = bool(ghost)
     config.configmap["read_ahead"] = read_ahead
+    config.configmap["weak_words"] = bool(weak_words)
     language = args.language(config) if callable(args.language) else args.language
     language_given = not callable(args.language)
 
@@ -585,6 +600,12 @@ examples:
     if weak_letters:
         config.configmap["weak_letters"] = ",".join(weak_letters)
 
+    weak_word_scores = {}
+    if weak_words and words and not daily and not weak_letters:
+        weak_word_scores = weakwords.worst_words(
+            weakwords.load(config.get("weakwords_datafile"))
+        )
+
     session_records = []
 
     tick = 200 if timed else (100 if ghost else None)
@@ -617,7 +638,7 @@ examples:
                     sentence_ending,
                     weights=weakspots.weights_for(words, weak_letters)
                     if weak_letters
-                    else None,
+                    else weakwords.weights_for(words, weak_word_scores),
                 )
             if zen:
                 mode = "zen"
@@ -648,6 +669,7 @@ examples:
                     master=master,
                     read_ahead=read_ahead,
                     nospace=nospace,
+                    weak_words=weak_words,
                     zen=zen,
                     quote_length=quote_length,
                 ),
@@ -660,6 +682,8 @@ examples:
         if session_summary:
             print(session_summary)
         raise
+    finally:
+        reset_cursor_shape()
 
 
 if __name__ == "__main__":

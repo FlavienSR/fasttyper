@@ -1,4 +1,11 @@
-from .cli import initialize, get_parser, RuntimeConfig, get_config, ValueFromConfig
+from .cli import (
+    initialize,
+    get_parser,
+    RuntimeConfig,
+    get_config,
+    ValueFromConfig,
+    migrate_legacy_files,
+)
 from . import motivation
 from . import themes
 from . import weakspots
@@ -177,6 +184,7 @@ def _alphabetize_options(parser):
 
 
 def runner():
+    migrate_legacy_files()
     parser = get_parser(
         epilog="""\
 examples:

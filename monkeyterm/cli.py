@@ -16,7 +16,7 @@ import json
 import shutil
 
 
-def migrate_legacy_dirs():
+def migrate_legacy_files():
     home = os.path.expanduser("~")
     for legacy, new in (
         (".config/fasttyper", ".config/monkeyterm"),
@@ -24,8 +24,18 @@ def migrate_legacy_dirs():
     ):
         old_path = os.path.join(home, legacy)
         new_path = os.path.join(home, new)
-        if os.path.isdir(old_path) and not os.path.exists(new_path):
-            shutil.copytree(old_path, new_path)
+        if not os.path.isdir(old_path):
+            continue
+        os.makedirs(new_path, exist_ok=True)
+        for name in os.listdir(old_path):
+            src = os.path.join(old_path, name)
+            dst = os.path.join(new_path, name)
+            if os.path.exists(dst):
+                continue
+            if os.path.isdir(src):
+                shutil.copytree(src, dst)
+            else:
+                shutil.copy2(src, dst)
 
 
 class RuntimeConfig:
@@ -92,7 +102,7 @@ def initialize(
     session_records=None,
 ):
     os.environ.setdefault("ESCDELAY", "25")
-    migrate_legacy_dirs()
+    migrate_legacy_files()
 
     if isinstance(config, str):
         config = get_config(config)

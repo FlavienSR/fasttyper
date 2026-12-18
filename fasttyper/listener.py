@@ -31,6 +31,9 @@ class Listener:
         if os.environ.get("TERM", "") in TERMINALS_WITH_NORMAL_SPACE:
             self.backspace_debug = not self.backspace_debug
 
+    def set_blocking(self, blocking):
+        self.blocking = blocking
+
     def action_for_char(self, key):
         if self.zen and key == "\x1b":
             raise StoppingSignal(silent=True, finish=True)

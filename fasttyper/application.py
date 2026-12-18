@@ -2,6 +2,7 @@ import sys
 import readchar
 
 from .highscores import category_key, load_highscores, update_highscore
+from . import motivation
 from . import weakspots
 
 
@@ -14,6 +15,7 @@ class Application:
         self.failure = None
         self.time_limit = buffer.stats.runtime_config.time
         self.highscore = None
+        self.motivation = None
         self.session_records = session_records if session_records is not None else []
         self.buffer.stats.pb_wpm = self.lookup_highscore()
 
@@ -84,6 +86,9 @@ class Application:
                 self.highscore = update_highscore(self.config, self.buffer.stats)
             if not self.failure and not zen:
                 self._record_weakspots()
+            self.motivation = motivation.summarize_motivation(
+                self.config, self.buffer.stats, self.highscore, self.failure, zen
+            )
             self.session_records.append(self.buffer.stats.produce_record(for_csv=True))
             return True
         return False

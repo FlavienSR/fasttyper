@@ -111,9 +111,17 @@ class Interface:
         if self.application.summarize():
             screen.clear()
             curses.curs_set(0)
-            self.draw_summary(screen)
-
-            while self.application.action(
-                self.input_window(self.summary_components) or screen
-            ):
-                pass
+            source = self.input_window(self.summary_components) or screen
+            self.application.listener.set_blocking(False)
+            try:
+                while True:
+                    self.draw_summary(screen)
+                    animating = any(
+                        getattr(component, "animating", False)
+                        for component in self.summary_components
+                    )
+                    source.timeout(40 if animating else -1)
+                    if not self.application.action(source):
+                        break
+            finally:
+                self.application.listener.set_blocking(True)

@@ -1,7 +1,12 @@
 import curses
+import math
+import random
+import time
 
 from .highscores import highscore_text
 from .report import format_worst_words, sparkline
+
+FIREWORK_ROWS = 6
 
 
 class WindowComponent:
@@ -87,7 +92,14 @@ class BorderedBox(WindowComponent):
         self.application = None
 
     def paint_text(self, row, col, text, color):
-        super().paint_text(row + 1, col + 1, text, color)
+        color = self.interface.normalize_color(color)
+        self._window.addstr(row + 1, col + 1, text, curses.color_pair(color + 1))
+
+    def paint_text_attr(self, row, col, text, color, attr):
+        color = self.interface.normalize_color(color)
+        self._window.addstr(
+            row + 1, col + 1, text, curses.color_pair(color + 1) | attr
+        )
 
     def move(self, x, y):
         super().move(x + 1, y + 1)
@@ -174,6 +186,8 @@ class BufferDependentComponent(BorderWithImprintedStats):
 
         self.current_word_idx = 0
         self.current_line, self.word_index = 0, 0
+        self.ghost = bool(config.get("ghost"))
+        self.ghost_color = config.get("ghost_color")
 
         visible_words = config.get("visible_words")
         self.visible_limit = (
@@ -402,6 +416,46 @@ class TextBox(BufferDependentComponent):
     def __init__(self, config):
         super().__init__(config)
 
+    def _ghost_position(self, offset):
+        sep = self.sep()
+        remaining = offset
+
+        for line_nr, line in enumerate(self.lines):
+            col = 0
+            for word_index, word in enumerate(line):
+                if remaining < len(word):
+                    return line_nr, col + remaining, word[remaining][0], word[remaining][1]
+                remaining -= len(word)
+                col += len(word)
+                if word_index != len(line) - 1:
+                    if sep and remaining == 0:
+                        return line_nr, col, " ", None
+                    remaining -= sep
+                    col += sep
+        return None
+
+    def _paint_ghost(self, application):
+        if not self.ghost:
+            return
+
+        stats = self.buffer.stats
+        if not stats.pb_wpm or not stats.started or stats.stop_dtime:
+            return
+
+        offset = int(stats.pb_wpm * 5 / 60 * stats.elapsed_seconds)
+        position = self._ghost_position(offset)
+        if position is None:
+            return
+
+        line_nr, col, ch, char_type = position
+        if ch == " ":
+            self.paint_text_attr(line_nr, col, "▏", self.ghost_color, curses.A_DIM)
+        else:
+            color = self.chtype_mapper.get(
+                char_type, self.chtype_mapper[self.reference_type]
+            )
+            self.paint_text_attr(line_nr, col, ch, color, curses.A_UNDERLINE)
+
     def paint(self, screen, application):
         if self._window is None:
             self.maxy, self.maxx = screen.getmaxyx()
@@ -414,6 +468,8 @@ class TextBox(BufferDependentComponent):
         for line in self.lines_to_paint():
             self.paint_line(line)
 
+        self._paint_ghost(application)
+
         self.move(self.cursor_x, self.cursor_y)
         self.refresh()
 
@@ -422,6 +478,9 @@ class Summary(BorderedBox):
     """
     Displays summary
     """
+
+    FIREWORK_DURATION = 2.4
+    SPARK_CHARS = "*✦·•+"
 
     def __init__(self, config):
         super().__init__(
@@ -434,6 +493,13 @@ class Summary(BorderedBox):
         self.template = config.get("summary_template")
         self.color = config.get("summary_color")
         self.centered = config.get("summary_centered")
+        self.valid_color = config.get("user_input_valid_color")
+        self.stats_color = config.get("stats_color")
+        self.particles = []
+        self.anim_start = None
+        self.animating = False
+        self._last_frame = None
+        self.text_offset = 0
 
     def paint_logo(self):
         if len(self.logo) <= self.width:
@@ -448,13 +514,31 @@ class Summary(BorderedBox):
     def paint_resume_text(self, application):
         text = self.resume_text
         failure = getattr(application, "failure", None)
+        motivation = getattr(application, "motivation", None) or {}
         color = self.resume_text_color
 
         if failure:
             text = f" test failed ({failure}) - <Tab> retry, <Ctrl>C exit "
-        elif self.celebrate(application):
+        elif motivation.get("celebrate"):
             text = " ✦ new personal best ✦ <Tab> continue, <Ctrl>C exit "
-            color = self.config.get("user_input_valid_color")
+            if motivation.get("new_achievements"):
+                count = len(motivation["new_achievements"])
+                text = (
+                    f" ✦ new personal best ✦ {count} achievement"
+                    + ("s" if count > 1 else "")
+                    + " unlocked ✦ <Tab> continue, <Ctrl>C exit "
+                )
+            color = self.valid_color
+        elif motivation.get("new_achievements"):
+            fresh = motivation["new_achievements"]
+            spec = fresh[0]
+            text = f" ✦ achievement unlocked: {spec['name']} — {spec['description']} "
+            if len(fresh) > 1:
+                text += f"(+{len(fresh) - 1} more) "
+            color = self.valid_color
+        elif motivation.get("near_miss"):
+            text = f" {motivation['near_miss']} <Tab> continue, <Ctrl>C exit "
+            color = self.stats_color
 
         if len(text) <= self.width:
             self.paint_text(
@@ -470,6 +554,16 @@ class Summary(BorderedBox):
         record["pb_text"] = highscore_text(application.highscore)
         record["graph_text"] = sparkline(stats.per_second_net_wpm)
         record["worst_text"] = format_worst_words(stats.slowest_words[:3])
+        motivation = getattr(application, "motivation", None) or {}
+        if motivation.get("xp_gain"):
+            record["xp_text"] = (
+                f"level {motivation['level']} {motivation['level_title']} "
+                f"(+{motivation['xp_gain']} xp)"
+            )
+        else:
+            record["xp_text"] = "level {} {}".format(
+                motivation.get("level", 1), motivation.get("level_title", "turtle")
+            )
         zen = getattr(stats.runtime_config, "zen", False)
         lines = [
             line.format_map(record)
@@ -481,6 +575,7 @@ class Summary(BorderedBox):
         if max_l > self.width:
             return
 
+        self.text_offset = max(0, self.height - len(lines))
         for i, text in enumerate(lines):
             offset = 0
             if self.centered:
@@ -490,12 +585,100 @@ class Summary(BorderedBox):
                     offset = (self.width - len(text)) // 2
             if offset < 0 or offset + len(text) > self.width:
                 continue
-            self.paint_text(i, offset, text, self.color)
+            self.paint_text(self.text_offset + i, offset, text, self.color)
+
+    def _spawn_rocket(self, elapsed, top):
+        self.particles.append(
+            {
+                "x": random.uniform(3, max(4, self.width - 4)),
+                "y": float(top),
+                "vx": random.uniform(-1.5, 1.5),
+                "vy": -random.uniform(6.0, 9.0),
+                "phase": "rocket",
+                "color": random.choice((self.valid_color, 3, 5, 6)),
+                "born": elapsed,
+            }
+        )
+
+    def _paint_fireworks(self, application):
+        motivation = getattr(application, "motivation", None) or {}
+        if not motivation.get("celebrate"):
+            self.animating = False
+            return
+
+        now = time.monotonic()
+        if self.anim_start is None:
+            self.anim_start = now
+            self._last_frame = now
+            self.spawn_timer = 0.0
+
+        elapsed = now - self.anim_start
+        dt = min(now - self._last_frame, 0.1)
+        self._last_frame = now
+
+        if elapsed >= self.FIREWORK_DURATION:
+            self.animating = False
+            return
+
+        self.animating = True
+        top = self.text_offset
+
+        self.spawn_timer -= dt
+        while self.spawn_timer <= 0 and elapsed < self.FIREWORK_DURATION - 1.1:
+            self.spawn_timer += 0.26
+            self._spawn_rocket(elapsed, top - 0.5)
+
+        survivors = []
+        for particle in self.particles:
+            particle["x"] += particle["vx"] * dt
+            particle["y"] += particle["vy"] * dt
+
+            if particle["phase"] == "rocket":
+                particle["vy"] += 4.0 * dt
+                if particle["vy"] >= -0.5 or particle["y"] <= 0.5:
+                    speed = random.uniform(4.0, 7.0)
+                    for index in range(14):
+                        angle = 2 * math.pi * index / 14 + random.uniform(0, 0.5)
+                        self.particles.append(
+                            {
+                                "x": particle["x"],
+                                "y": particle["y"],
+                                "vx": math.cos(angle) * speed,
+                                "vy": math.sin(angle) * speed,
+                                "phase": "spark",
+                                "color": particle["color"],
+                                "born": elapsed,
+                            }
+                        )
+                    continue
+                survivors.append(particle)
+            else:
+                particle["vy"] += 9.0 * dt
+                if elapsed - particle["born"] < 1.1:
+                    survivors.append(particle)
+        self.particles = survivors
+
+        for particle in self.particles:
+            row = int(round(particle["y"]))
+            col = int(round(particle["x"]))
+            if 0 <= row < top and 0 <= col < self.width:
+                age = elapsed - particle["born"]
+                ch = self.SPARK_CHARS[min(len(self.SPARK_CHARS) - 1, int(age * 4))]
+                self.paint_text(row, col, ch, particle["color"])
 
     def paint(self, screen, application):
         self.maxy, self.maxx = screen.getmaxyx()
-        self.init(screen, application)
+        if self._window is None:
+            if self.celebrate(application):
+                room = self.maxy - int(self.maxy * self.pos_y) - 3
+                self.height = min(self.height + FIREWORK_ROWS, max(room, self.height))
+            self.init(screen, application)
+        else:
+            self._window.erase()
+            self.set_box(self.border)
+
         self.paint_logo()
         self.paint_resume_text(application)
         self.paint_stats(application)
+        self._paint_fireworks(application)
         self.refresh()

@@ -4,7 +4,7 @@ import pathlib
 import sys
 from datetime import datetime
 
-from .tui import DOWN, ENTER, ESC, UP, read_key
+from .tui import DOWN, ENTER, ESC, UP, read_key, print_frame
 
 
 def _modifier(runtime_config, config, name):
@@ -21,6 +21,8 @@ def category_key(config, runtime_config):
         key = f"words {runtime_config.words}"
     elif mode == "quote":
         return f"quote {getattr(runtime_config, 'quote_length', None) or 'medium'} {runtime_config.language}"
+    elif mode == "daily":
+        return f"daily {runtime_config.language}"
     else:
         return "text"
 
@@ -77,6 +79,8 @@ def row_category_key(row):
         return "text"
     elif mode == "quote":
         return f"quote {(row.get('quote_length') or 'medium').strip()} {row.get('language') or ''}"
+    elif mode == "daily":
+        return f"daily {row.get('language') or ''}"
     elif mode:
         return mode
     else:
@@ -266,7 +270,15 @@ def _green(text, color):
     return f"\033[38;5;82m{text}\033[0m" if color else text
 
 
-MISC_GROUPS = ("modifiers", "difficulty", "quotes", "other languages", "custom", "text")
+MISC_GROUPS = (
+    "modifiers",
+    "difficulty",
+    "quotes",
+    "challenges",
+    "other languages",
+    "custom",
+    "text",
+)
 
 
 def misc_group(key, language=None):
@@ -280,6 +292,9 @@ def misc_group(key, language=None):
 
     if parts[0] == "quote":
         return "quotes"
+
+    if parts[0] == "daily":
+        return "challenges"
 
     if "nospace" in parts:
         return "modifiers"
@@ -508,22 +523,7 @@ def run_leaderboard(highscores, limit=5, language=None, only_misc=False, trends=
                 _dim("  ↑↓ section   Enter all/top-N   Esc quit", True)
             )
 
-            if last_height:
-                sys.stdout.write(f"\x1b[{last_height - 1}A")
-            sys.stdout.write("\r")
-
-            for line_text in lines[:-1]:
-                sys.stdout.write(f"\x1b[2K{line_text}\n")
-            sys.stdout.write(f"\x1b[2K{lines[-1]}")
-
-            new_height = len(lines)
-            if last_height > new_height:
-                extra = last_height - new_height
-                sys.stdout.write(f"\x1b[{extra}B")
-                for _ in range(extra):
-                    sys.stdout.write("\x1b[2K\x1b[1A")
-            last_height = new_height
-            sys.stdout.flush()
+            last_height = print_frame(lines, last_height)
 
             key = read_key()
             if key in ENTER:

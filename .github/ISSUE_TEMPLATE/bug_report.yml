@@ -1,0 +1,82 @@
+name: Bug report
+description: Something broke or renders wrong — tell us what, where and how to reproduce it
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command you ran
+      description: The exact invocation, e.g. `monkeyterm -t 15 french`, `monkeyterm -s`, `monkeyterm -S`, `monkeyterm -A`, or `somefile.txt | monkeyterm`.
+      placeholder: monkeyterm -t 30 french_1k
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Minimal, deterministic steps. Include the mode it affects (time / words / quote / zen / daily, stats pages, achievements browser, wizard).
+      placeholder: |
+        1. `monkeyterm -t 15 french`
+        2. type `...`
+        3. press Esc before the timer ends
+  - type: dropdown
+    id: terminal
+    attributes:
+      label: Terminal
+      description: Display bugs are often terminal-specific — which one are you in?
+      options:
+        - Terminal.app (macOS)
+        - iTerm2
+        - Kitty
+        - Alacritty
+        - WezTerm
+        - Ghostty
+        - tmux / screen inside another terminal
+        - Windows Terminal / conhost
+        - WSL
+        - IDE-embedded (VS Code, JetBrains, …)
+        - Other Linux terminal (GNOME Terminal, Konsole, xterm, …)
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Linux
+        - Windows
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: version
+    attributes:
+      label: Version and install method
+      description: Output of `pip show monkeyterm`, plus the commit if you installed from git (`git -C <repo> rev-parse --short HEAD`).
+      placeholder: "Version: 1.0.0, pipx from main (editable)"
+    validations:
+      required: true
+  - type: textarea
+    id: visual
+    attributes:
+      label: Screenshot or recording
+      description: For anything visual (misaligned box, broken colors, ghost/underline glitches, fireworks artifacts) — a screenshot or an [asciinema](https://asciinema.org) recording is worth a thousand words.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and found no duplicate
+          required: true
+        - label: I can reproduce this outside of tmux / IDE-embedded terminals (display issues only)
+          required: false

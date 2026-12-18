@@ -130,9 +130,6 @@ class BorderWithImprintedStats(BorderedBox):
 
     def paint_stats(self):
         text = self.stats_template.format(stats=self.application.buffer.stats)
-        goal = self.config.get("goal")
-        if goal:
-            text += f", goal: {goal}"
         weak = self.config.get("weak_letters")
         if weak:
             text += f", weak: {weak}"
@@ -430,7 +427,6 @@ class Summary(BorderedBox):
         super().__init__(
             config, config.get("summary_lines"), config.get("summary_border")
         )
-        self.goal = config.get("goal")
         self.logo = config.get("logo")
         self.logo_color = config.get("logo_color")
         self.resume_text = config.get("resume_text")
@@ -474,19 +470,11 @@ class Summary(BorderedBox):
         record["pb_text"] = highscore_text(application.highscore)
         record["graph_text"] = sparkline(stats.per_second_net_wpm)
         record["worst_text"] = format_worst_words(stats.slowest_words[:3])
-        if self.goal:
-            if stats.wpm >= self.goal:
-                record["goal_text"] = f"{self.goal} wpm - reached ✦"
-            else:
-                record["goal_text"] = (
-                    f"{self.goal} wpm - {max(0.0, self.goal - stats.wpm):.1f} to go"
-                )
         zen = getattr(stats.runtime_config, "zen", False)
         lines = [
             line.format_map(record)
             for line in self.template
-            if (self.goal or "goal_text" not in line)
-            and not (zen and line.startswith("pb:"))
+            if not (zen and line.startswith("pb:"))
         ]
         max_l = max((len(l) for l in lines))
 

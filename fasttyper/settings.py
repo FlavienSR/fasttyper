@@ -222,12 +222,6 @@ def _build_rows(state):
             "apply": lambda value, key=key: state.__setitem__(key, value),
         }
 
-    def goal_editor():
-        value = _ask_int("Goal wpm", state["goal"] or 100, 10, 500)
-        if value is not None:
-            state["goal"] = value
-        return True
-
     def scope_label():
         if state["mode"] == "quote":
             return "Quote length"
@@ -360,14 +354,6 @@ def _build_rows(state):
             "apply": lambda value: state.__setitem__("read_ahead", value),
         },
         boolean_row("weak_spots", "Weak spots"),
-        {
-            "label": "Goal",
-            "get": lambda: state["goal"],
-            "choices": lambda: [None, 60, 70, 80, 90, 100, 110, 120, 150, 200],
-            "format": lambda value: "off" if value is None else f"{value} wpm",
-            "apply": lambda value: state.__setitem__("goal", value),
-            "editor": goal_editor,
-        },
     ]
 
 
@@ -386,7 +372,6 @@ def _collect_changes(config):
         "visible_words": config.get("visible_words"),
         "blind_mode": bool(config.get("blind_mode")),
         "nospace": bool(config.get("nospace")),
-        "goal": config.get("goal"),
         "quote_length": config.get("quote_length")
         if config.get("quote_length") in QUOTE_LENGTHS
         else "medium",
@@ -430,8 +415,6 @@ def _diff(config, state):
         changes["blind_mode"] = state["blind_mode"]
     if state["nospace"] != bool(config.get("nospace")):
         changes["nospace"] = state["nospace"]
-    if state["goal"] != config.get("goal"):
-        changes["goal"] = state["goal"]
 
     difficulty_before = (
         "master"

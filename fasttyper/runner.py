@@ -257,14 +257,6 @@ examples:
         action="store_true",
     )
     parser.add_argument(
-        "--goal",
-        type=int,
-        default=ValueFromConfig("goal"),
-        metavar="WPM",
-        help="wpm goal, followed live in the stats line and shown on the summary",
-        action="store",
-    )
-    parser.add_argument(
         "-q",
         "--quote",
         nargs="?",
@@ -482,7 +474,6 @@ examples:
     )
     blind = args.blind(config) if callable(args.blind) else args.blind
     nospace = args.nospace(config) if callable(args.nospace) else args.nospace
-    goal = args.goal(config) if callable(args.goal) else args.goal
     quote_length = args.quote(config) if callable(args.quote) else args.quote
     zen = args.zen(config) if callable(args.zen) else args.zen
     weak_spots = (
@@ -492,13 +483,9 @@ examples:
         expert = True
     if read_ahead == "off":
         read_ahead = None
-    if goal is not None and goal < 1:
-        parser.error("argument --goal: must be at least 1")
 
     config.configmap["blind_mode"] = bool(blind)
     config.configmap["nospace"] = bool(nospace)
-    if goal is not None:
-        config.configmap["goal"] = goal
     language = args.language(config) if callable(args.language) else args.language
     language_given = not callable(args.language)
 

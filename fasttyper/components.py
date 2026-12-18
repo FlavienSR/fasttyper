@@ -249,7 +249,10 @@ class BufferDependentComponent(BorderWithImprintedStats):
 
             hide_untyped = (
                 self.read_ahead_window is not None
-                and word_index >= 1
+                and (
+                    word_index >= 1
+                    or self.buffer.stats.started
+                )
                 and self.current_word_idx
                 <= word_index
                 <= self.current_word_idx + self.read_ahead_window
@@ -319,12 +322,13 @@ class BufferDependentComponent(BorderWithImprintedStats):
     def lines_to_paint(self):
         result = {self.current_line}
 
+        if self.read_ahead_window:
+            for offset in range(1, self.read_ahead_window + 2):
+                if self.current_line + offset < self.height:
+                    result.add(self.current_line + offset)
+
         if any(self.should_repaint):
-            result = {
-                i
-                for i in range(self.height)
-                if i == self.current_line or self.should_repaint[i]
-            }
+            result.update(i for i in range(self.height) if self.should_repaint[i])
             self.should_repaint = [False for _ in range(self.height)]
 
         return result

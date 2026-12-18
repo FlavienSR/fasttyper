@@ -531,6 +531,7 @@ examples:
     config.configmap["blind_mode"] = bool(blind)
     config.configmap["nospace"] = bool(nospace)
     config.configmap["ghost"] = bool(ghost)
+    config.configmap["read_ahead"] = read_ahead
     language = args.language(config) if callable(args.language) else args.language
     language_given = not callable(args.language)
 

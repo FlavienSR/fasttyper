@@ -12,7 +12,7 @@ FastTyper stays deliberately minimal and adds what matters in practice:
 
 - timed tests (`-t 30`) with a live countdown, not only word counts
 - scoring ported from Monkeytype's own implementation, so numbers are directly comparable with [monkeytype.com](https://monkeytype.com)
-- highscores saved per category (`-t 15 french` vs `-t 30 french` vs words tests…) with a `fasttyper -H` scoreboard
+- highscores saved per category (`-t 15 french` vs `-t 30 french` vs words tests…) with a `fasttyper -H` scoreboard and a trend sparkline per category
 - interactive setup (`fasttyper -S`): every setting on a single editable screen with a live theme preview, writes your config file
 - optional word hiding (`visible_words`): show only the current word plus 0-3 upcoming words, monkeytype-style
 
@@ -33,6 +33,12 @@ FastTyper stays deliberately minimal and adds what matters in practice:
 - **Text shaping** — random capitalization, random punctuation, sentence mode
 - **Difficulty** — expert (`-e`) fails the test when a wrong word is submitted, master (`-m`) fails on a single wrong keypress, like monkeytype.com; a failed test shows its stats immediately with a `test failed` note and does not touch your highscores
 - **Read ahead funbox** — `-ra easy|medium|hard` hides the untyped letters of the current word (easy), plus the next (medium) or next two (hard), so your eyes stay ahead of your fingers; typed letters stay visible
+- **Quote mode** — `fasttyper -q [short|medium|long|thicc]` types a random quote from Monkeytype's quote library (fetched once per language, then cached); its own `quote <length> <language>` highscore category
+- **Zen mode** — `fasttyper -z`: no text to type, write freely and watch your live wpm; `Esc` ends the test and shows your stats (Tab still chains another one); nothing touches your highscores
+- **Weak spots** — `fasttyper --weak-spots`: every finished test records how slow and how error-prone each letter is, and the next tests bias their words towards your worst letters; the stats line shows them (`weak: e,a,r`)
+- **Blind funbox** — `fasttyper --blind`: typos are painted like valid input, so you can't see your mistakes (monkeytype's blind mode)
+- **Nospace funbox** — `fasttyper --nospace`: words are joined without spaces and the next word starts automatically as soon as one is complete
+- **Trend sparklines** — the leaderboard shows, next to each official record, a sparkline of your last ten wpm in that category, so you see whether you are progressing
 - **Themes** — 23 built-in color themes (`dracula`, `nord`, `gruvbox`, `solarized`, `hacker`, `mono`, `serika`, `monokai`, `tokyonight`, `catppuccin`, `rosepine`, `kanagawa`, `everforest`, `onedark`, `synthwave84`, `nightfox`, `ayu`, `abyss`, `vercel`, `zenburn`, `paper`, `solarized_light`…), previewable with `fasttyper -T list`, set with `-T` or `"theme"` in the config; each theme also sets the terminal background while a test runs (disable with `"background": false`, or force any color with `"background": "#rrggbb"`) and paints the game area itself, so light themes stay readable even on terminals that ignore background changes
 
 ## Prerequisites
@@ -68,6 +74,11 @@ fasttyper -s                 # lifetime stats + activity heatmap, no test
 fasttyper -S                 # interactive setup: arrows, live theme preview
 fasttyper -T list            # preview every color theme
 fasttyper -T dracula         # run with the dracula theme
+fasttyper -q medium          # random medium quote
+fasttyper -q short french    # random short quote in french
+fasttyper -z                 # zen mode: type freely, Esc to end
+fasttyper --weak-spots       # bias words towards your weak letters
+fasttyper --blind --nospace  # funboxes: hidden typos, no spaces
 ```
 
 Options:
@@ -81,6 +92,11 @@ Options:
 -e, --expert                   fail the test when a wrong word is submitted
 -m, --master                   fail the test on a single wrong keypress
 -ra, --read-ahead LEVEL        hide the untyped current word(s): easy, medium, hard
+--blind                        blind funbox: typos are not highlighted
+--nospace                      nospace funbox: joined words, automatic advance
+-q, --quote [LENGTH]           quote mode: short, medium, long or thicc
+-z, --zen                      zen mode: free typing, Esc ends the test
+-ws, --weak-spots              bias words towards your slowest, most error-prone letters
 --punctuation CHARS            punctuation pool for -rp
 --sentence-ending CHARS        characters that end a sentence for -sm
 -c, --config FILE              config file (default ~/.config/fasttyper/config.json)
@@ -100,6 +116,7 @@ Keys:
 | `Ctrl+C` | exit fasttyper |
 | `Backspace` | delete a character |
 | `Ctrl+Backspace` | delete the whole word (use `-b` if your terminal swaps them) |
+| `Esc` | in zen mode, end the test and show the summary |
 
 Module mode (no word generator, text you provide):
 
@@ -129,9 +146,11 @@ time 30 french
 words 25 english
 time 30 english sm
 words 10 french rc=50%
+time 30 french nospace
+quote medium french
 ```
 
-Records live in `~/.cache/fasttyper/highscores.json` (path configurable via `highscores_datafile`), the record is shown **live in the stats line while you type** (`pb: 94.0`), the beaten record is announced on the end screen (`pb: new highscore! 94.0 wpm (old 93.8)`), and `fasttyper -H` prints a compact leaderboard with the two standard sections — `time` (15/30/60/120 s) and `words` (10/25/50/100). Everything else (other durations/amounts, text mode, modifier variants like capitalization) lives in a `misc` section, shown with `fasttyper -H misc`:
+Records live in `~/.cache/fasttyper/highscores.json` (path configurable via `highscores_datafile`), the record is shown **live in the stats line while you type** (`pb: 94.0`), the beaten record is announced on the end screen (`pb: new highscore! 94.0 wpm (old 93.8)`), and `fasttyper -H` prints a compact leaderboard with the two standard sections — `time` (15/30/60/120 s) and `words` (10/25/50/100). Each official row carries a **trend sparkline** of your last ten wpm in that category (built from the CSV history), so a glance tells you whether you are progressing. Everything else (other durations/amounts, text mode, modifier variants like capitalization) lives in a `misc` section, shown with `fasttyper -H misc`:
 
 ```
   time                                              1 record
@@ -147,7 +166,7 @@ Records live in `~/.cache/fasttyper/highscores.json` (path configurable via `hig
    1  words 25 french  102.6  94.9%  125.0  27/11/2026 16h03
 ```
 
-Sections are sorted by wpm (best first) and capped to the top 5 per section — a `+ N more` line tells you when entries are hidden. The standard sections only hold your preferred language (config `language`); everything else (modifier variants, difficulty runs, other languages, non-standard durations or amounts, text mode) lives in `misc`. On a terminal, `fasttyper -H` opens the interactive leaderboard with the official sections only — pick one with the arrows, `Enter` toggles between the top-N and everything that fits the screen, `Esc` quits. `fasttyper -H misc` opens the same selector over the misc sub-sections — `modifiers`, `difficulty` (expert/master runs), `other languages`, `custom` and `text`. Piped output is a plain table, `fasttyper -H <filter>` always shows every matching key, and `highscores_limit` (default `5`, `0` = unlimited) changes the cap.
+Sections are sorted by wpm (best first) and capped to the top 5 per section — a `+ N more` line tells you when entries are hidden. The standard sections only hold your preferred language (config `language`); everything else (modifier variants, difficulty runs, other languages, non-standard durations or amounts, text mode) lives in `misc`. On a terminal, `fasttyper -H` opens the interactive leaderboard with the official sections only — pick one with the arrows, `Enter` toggles between the top-N and everything that fits the screen, `Esc` quits. `fasttyper -H misc` opens the same selector over the misc sub-sections — `modifiers` (word-shaping variants and nospace), `difficulty` (expert/master runs), `quotes`, `other languages`, `custom` and `text`. Zen tests never write highscores. Piped output is a plain table, `fasttyper -H <filter>` always shows every matching key, and `highscores_limit` (default `5`, `0` = unlimited) changes the cap.
 
 When you exit after a run of tests, a session line wraps it up:
 
@@ -195,6 +214,12 @@ FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional 
 | `expert` | `false` | expert difficulty: fail the test when a wrong word is submitted with space |
 | `master` | `false` | master difficulty: fail the test on a single wrong keypress (implies expert) |
 | `read_ahead` | `null` | read ahead funbox: `"easy"`, `"medium"` or `"hard"` — hide the untyped letters of the current word(s) |
+| `blind_mode` | `false` | blind funbox: typos painted like valid input |
+| `nospace` | `false` | nospace funbox: joined words, the next word starts automatically |
+| `quote_length` | `null` | quote mode by default: `"short"`, `"medium"`, `"long"` or `"thicc"` |
+| `zen` | `false` | zen mode by default: free typing, `Esc` ends the test |
+| `weak_spots` | `false` | bias words towards your slowest, most error-prone letters |
+| `weakspots_datafile` | `"~/.cache/fasttyper/weakspots.json"` | per-letter weakness stats |
 | `no_cursor` | `false` | hide the cursor |
 | `unclutter_backspace` | `false` | swap backspace handling |
 | `theme` | `"default"` | color theme (`fasttyper -T list` previews all 23) — individual colors below override the theme |
@@ -213,9 +238,11 @@ Example — timed tests in French by default:
 
 ## Data
 
-- `~/.cache/fasttyper/datafile.csv` — one row per finished test: `total_seconds`, `correct_chars`, `incorrect_chars`, `wpm`, `raw_wpm`, `accuracy`, `consistency`, `peak_*`, `mode` (`time` / `words` / `text`), `language`, `words`, `time`, timestamps. Older files are migrated in place (missing columns padded) on the next finished test
+- `~/.cache/fasttyper/datafile.csv` — one row per finished test: `total_seconds`, `correct_chars`, `incorrect_chars`, `wpm`, `raw_wpm`, `accuracy`, `consistency`, `peak_*`, `mode` (`time` / `words` / `text` / `zen` / `quote`), `language`, `words`, `time`, the active modifiers (`random_capitalization`, `random_punctuation`, `sentence_mode`, `expert`, `master`, `nospace`…), timestamps. Older files are migrated in place (missing columns padded) on the next finished test
 - `~/.cache/fasttyper/highscores.json` — one entry per category: `wpm`, `acc`, `raw_wpm`, `date`
 - `~/.cache/fasttyper/<language>` — cached Monkeytype word lists
+- `~/.cache/fasttyper/quotes_<language>` — cached Monkeytype quotes (one JSON per language)
+- `~/.cache/fasttyper/weakspots.json` — per-letter weakness stats (samples, errors, seconds) feeding `--weak-spots`
 
 ## Development
 
@@ -225,7 +252,7 @@ pip install -e ./fasttyper
 python3 -m fasttyper --help
 ```
 
-The package is a handful of small modules: `runner.py` (CLI + text generation), `buffer.py` (typing state, scoring), `stats.py` (metrics, bursts, consistency, CSV), `application.py` (lifecycle, highscore update), `interface.py` / `components.py` (curses rendering), `themes.py` (color themes, terminal background), `settings.py` (setup wizard), `highscores.py` (categories, storage, rendering), `report.py` (global stats, heatmap, session summary).
+The package is a handful of small modules: `runner.py` (CLI + text generation), `buffer.py` (typing state, scoring), `stats.py` (metrics, bursts, consistency, CSV), `application.py` (lifecycle, highscore update), `interface.py` / `components.py` (curses rendering), `themes.py` (color themes, terminal background), `settings.py` (setup wizard), `weakspots.py` (per-letter weakness tracking), `highscores.py` (categories, storage, rendering), `report.py` (global stats, heatmap, session summary).
 
 ## Contributing
 

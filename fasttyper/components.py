@@ -6,8 +6,6 @@ import time
 from .highscores import highscore_text
 from .report import format_worst_words, sparkline
 
-FIREWORK_ROWS = 6
-
 
 class WindowComponent:
     """
@@ -243,6 +241,7 @@ class BufferDependentComponent(BorderWithImprintedStats):
 
             if (
                 self.visible_limit is not None
+                and not self.buffer.zen
                 and word_index > self.current_word_idx + self.visible_limit
             ):
                 break
@@ -499,6 +498,7 @@ class Summary(BorderedBox):
         self.particles = []
         self.anim_start = None
         self.animating = False
+        self._screen_dirty = False
         self._last_frame = None
         self.text_offset = 0
 
@@ -507,10 +507,6 @@ class Summary(BorderedBox):
             self.paint_text(
                 -1, (self.width - len(self.logo)) // 2, self.logo, self.logo_color
             )
-
-    def celebrate(self, application):
-        result = getattr(application, "highscore", None)
-        return bool(result and result.get("beaten") and not result.get("failed"))
 
     def paint_resume_text(self, application):
         text = self.resume_text
@@ -592,24 +588,47 @@ class Summary(BorderedBox):
                 continue
             self.paint_text(self.text_offset + i, offset, text, self.color)
 
-    def _spawn_rocket(self, elapsed, top):
+    def _spawn_rocket(self, elapsed):
+        x0, y0 = self._begin_x, self._begin_y
+        x1, y1 = x0 + self._width, y0 + self._height
+        top_zone = max(y0 - 2.0, 1.0)
+        bottom_zone = self.maxy - (y1 + 2.0)
+
+        side = random.random() < 0.7
+        left_width = x0 - 3.0
+        right_width = self.maxx - (x1 + 4.0)
+
+        if side and (left_width > 2 or right_width > 2):
+            if left_width > 2 and (right_width <= 2 or random.random() < 0.5):
+                x = random.uniform(1.0, left_width)
+            else:
+                x = random.uniform(x1 + 3.0, self.maxx - 2.0)
+            target_y = random.uniform(1.0, max(2.0, self.maxy - 3.0))
+        elif bottom_zone > 2:
+            x = random.uniform(3.0, max(4.0, self.maxx - 4.0))
+            target_y = random.uniform(y1 + 1.5, float(self.maxy - 2))
+        else:
+            x = random.uniform(3.0, max(4.0, self.maxx - 4.0))
+            target_y = random.uniform(1.0, max(2.0, top_zone))
+
         self.particles.append(
             {
-                "x": random.uniform(3, max(4, self.width - 4)),
-                "y": float(top),
+                "x": x,
+                "y": float(self.maxy - 2),
                 "vx": random.uniform(-1.5, 1.5),
                 "vy": -random.uniform(6.0, 9.0),
+                "target_y": target_y,
                 "phase": "rocket",
                 "color": random.choice((self.valid_color, 3, 5, 6)),
                 "born": elapsed,
             }
         )
 
-    def _paint_fireworks(self, application):
+    def _advance_fireworks(self, application):
         motivation = getattr(application, "motivation", None) or {}
         if not motivation.get("celebrate"):
             self.animating = False
-            return
+            return False
 
         now = time.monotonic()
         if self.anim_start is None:
@@ -623,15 +642,14 @@ class Summary(BorderedBox):
 
         if elapsed >= self.FIREWORK_DURATION:
             self.animating = False
-            return
+            return False
 
         self.animating = True
-        top = self.text_offset
 
         self.spawn_timer -= dt
         while self.spawn_timer <= 0 and elapsed < self.FIREWORK_DURATION - 1.1:
             self.spawn_timer += 0.26
-            self._spawn_rocket(elapsed, top - 0.5)
+            self._spawn_rocket(elapsed)
 
         survivors = []
         for particle in self.particles:
@@ -640,7 +658,7 @@ class Summary(BorderedBox):
 
             if particle["phase"] == "rocket":
                 particle["vy"] += 4.0 * dt
-                if particle["vy"] >= -0.5 or particle["y"] <= 0.5:
+                if particle["vy"] >= -0.5 or particle["y"] <= particle["target_y"]:
                     speed = random.uniform(4.0, 7.0)
                     for index in range(14):
                         angle = 2 * math.pi * index / 14 + random.uniform(0, 0.5)
@@ -662,21 +680,37 @@ class Summary(BorderedBox):
                 if elapsed - particle["born"] < 1.1:
                     survivors.append(particle)
         self.particles = survivors
+        return True
+
+    def _paint_particles(self, screen):
+        top = self._begin_y
+        bottom = self._begin_y + self._height
+        left = self._begin_x
+        right = self._begin_x + self._width
 
         for particle in self.particles:
             row = int(round(particle["y"]))
             col = int(round(particle["x"]))
-            if 0 <= row < top and 0 <= col < self.width:
-                age = elapsed - particle["born"]
-                ch = self.SPARK_CHARS[min(len(self.SPARK_CHARS) - 1, int(age * 4))]
-                self.paint_text(row, col, ch, particle["color"])
+            if not (0 <= row < self.maxy and 0 <= col < self.maxx):
+                continue
+            if top <= row < bottom and left <= col < right:
+                continue
+            ch = self.SPARK_CHARS[
+                min(len(self.SPARK_CHARS) - 1, int((self._now - particle["born"]) * 4))
+            ]
+            try:
+                screen.addstr(
+                    row,
+                    col,
+                    ch,
+                    curses.color_pair(self.interface.normalize_color(particle["color"]) + 1),
+                )
+            except curses.error:
+                pass
 
     def paint(self, screen, application):
         self.maxy, self.maxx = screen.getmaxyx()
         if self._window is None:
-            if self.celebrate(application):
-                room = self.maxy - int(self.maxy * self.pos_y) - 3
-                self.height = min(self.height + FIREWORK_ROWS, max(room, self.height))
             self.init(screen, application)
         else:
             self._window.erase()
@@ -685,5 +719,17 @@ class Summary(BorderedBox):
         self.paint_logo()
         self.paint_resume_text(application)
         self.paint_stats(application)
-        self._paint_fireworks(application)
-        self.refresh()
+
+        animating = self._advance_fireworks(application)
+        if animating or self._screen_dirty:
+            self._now = time.monotonic() - self.anim_start if self.anim_start else 0.0
+            screen.erase()
+            if animating:
+                self._paint_particles(screen)
+            screen.noutrefresh()
+            self._window.noutrefresh()
+            curses.doupdate()
+            self._screen_dirty = animating
+        else:
+            self.refresh()
+

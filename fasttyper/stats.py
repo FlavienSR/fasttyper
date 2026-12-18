@@ -134,7 +134,7 @@ class Stats:
 
     @property
     def total_seconds(self):
-        return max((self.elapsed_seconds, 1))
+        return max((self.elapsed_seconds, 0.001))
 
     @property
     def total_minutes(self):

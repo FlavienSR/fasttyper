@@ -23,6 +23,8 @@ FastTyper stays deliberately minimal and adds what matters in practice:
 - **Monkeytype scoring** — whole-word credit (one fault voids the word), correct prefix of an unfinished word counts in timed mode, raw rebuilt from word structure so `raw == wpm` at 100% accuracy
 - **Per-second burst peaks** — `peak` is the best 1-second window of the session (net and raw), like the highest point of Monkeytype's graph
 - **Consistency, graph, worst words** — Monkeytype's consistency stat, an ASCII sparkline of your wpm per second, and the slowest words of the test on the end screen
+- **Fireworks on new PBs** — the end screen celebrates personal bests with a firework animation around the summary box (the box itself never moves); xp from the test *and* freshly unlocked achievements shows in the summary
+- **Real-time wpm, even under a second** — wpm is computed from the actual elapsed time, no one-second floor: a `words 1` test shows your real speed (and real xp) even when it lasts 0.3 s
 - **Live PB pacing** — your category record is shown in the stats line while you type
 - **Session summary** — chain tests with `Tab`, and on exit get the session totals (tests, time, average, best)
 - **Activity heatmap** — `fasttyper -s` opens a three-page browser: **overview** (GitHub-style year heatmap, lifetime totals, current streak), **progression** (this week vs last week, wpm milestones, progression curve, level & daily challenge) and **keyboard** (your weakest keys drawn on your actual layout); `best wpm` there is your best **official** highscore (standard `time`/`words` categories), not a one-off from an exotic category. Piped output prints every page flat
@@ -190,7 +192,7 @@ FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional 
 | `highscores_datafile` | `"~/.cache/fasttyper/highscores.json"` | highscores storage |
 | `background` | theme's | terminal background during tests (`false` disables, `"#rrggbb"` forces) |
 | `curses_background` | theme's | 256-color index painted behind the game area (works on every terminal) |
-| `visible_words` | `"all"` | upcoming words shown: `"all"`, `0` (current only), `1`, `2` or `3` |
+| `visible_words` | `"all"` | upcoming words shown: `"all"`, `0` (current only), `1`, `2` or `3` — ignored in zen mode, which always shows your whole flow |
 | `highscores_limit` | `5` | max rows per section in `fasttyper -H` (`0` = show all) |
 | `summary_datafile` | `"~/.cache/fasttyper/datafile.csv"` | CSV stats export |
 | `stats_template` | `"wpm: {stats.wpm:0.2f}, time: {stats.total_seconds:0.2f}s"` | in-test stats line (timed tests switch to a countdown with your PB unless you set this key) |

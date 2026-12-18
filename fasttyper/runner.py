@@ -303,7 +303,7 @@ examples:
         "-A",
         "--achievements",
         action="store_true",
-        help="print your level, xp and achievements",
+        help="browse your achievements by family (level, xp and rewards)",
     )
     parser.add_argument(
         "--punctuation",
@@ -362,7 +362,10 @@ examples:
 
     if args.achievements:
         progress = motivation.load_progress(motivation.progress_path(config))
-        print(motivation.render_achievements(progress, color=sys.stdout.isatty()))
+        if sys.stdout.isatty():
+            motivation.run_achievements(progress)
+        else:
+            print(motivation.render_achievements(progress, color=False))
         return 0
 
     if args.highscores:

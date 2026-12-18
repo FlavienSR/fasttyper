@@ -532,7 +532,10 @@ class Summary(BorderedBox):
         elif motivation.get("new_achievements"):
             fresh = motivation["new_achievements"]
             spec = fresh[0]
-            text = f" ✦ achievement unlocked: {spec['name']} — {spec['description']} "
+            text = (
+                f" ✦ achievement unlocked: {spec['name']} "
+                f"(+{spec['xp']} xp) "
+            )
             if len(fresh) > 1:
                 text += f"(+{len(fresh) - 1} more) "
             color = self.valid_color
@@ -555,10 +558,11 @@ class Summary(BorderedBox):
         record["graph_text"] = sparkline(stats.per_second_net_wpm)
         record["worst_text"] = format_worst_words(stats.slowest_words[:3])
         motivation = getattr(application, "motivation", None) or {}
-        if motivation.get("xp_gain"):
+        gained = motivation.get("xp_gain", 0) + motivation.get("achievement_xp", 0)
+        if gained:
             record["xp_text"] = (
                 f"level {motivation['level']} {motivation['level_title']} "
-                f"(+{motivation['xp_gain']} xp)"
+                f"(+{gained} xp)"
             )
         else:
             record["xp_text"] = "level {} {}".format(

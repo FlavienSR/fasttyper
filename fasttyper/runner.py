@@ -1,15 +1,17 @@
 from .cli import initialize, get_parser, RuntimeConfig, get_config, ValueFromConfig
+from . import motivation
 from . import themes
 from . import weakspots
-from .highscores import (
-    load_highscores,
-    render_highscores,
-    run_leaderboard,
-    QUOTE_LENGTHS,
+from .highscores import load_highscores, render_highscores, run_leaderboard, QUOTE_LENGTHS
+from .report import (
+    build_stats_pages,
+    render_session,
+    run_stats_browser,
+    trends_from_datafile,
 )
-from .report import render_session, render_stats, trends_from_datafile
 from .settings import run_setup
-from random import choice, random, choices
+from datetime import date
+from random import Random, choice, choices, random
 import argparse
 import json
 import os
@@ -110,24 +112,28 @@ def generate_text(
     punctuation,
     sentence_ending,
     weights=None,
+    rng=None,
 ):
+    if rng is None:
+        rng = Random()
+
     chosen_words = []
 
     new_sentence = True
     for _ in range(amount):
         if weights:
-            word = choices(words, weights=weights)[0]
+            word = rng.choices(words, weights=weights)[0]
         else:
-            word = choice(words)
+            word = rng.choice(words)
 
         if sentence_mode and new_sentence:
             word = word.capitalize()
             new_sentence = False
-        elif capitalization_factor and capitalization_factor / 100 > random():
+        elif capitalization_factor and capitalization_factor / 100 > rng.random():
             word = word.capitalize()
 
-        if punctuation_factor and punctuation_factor / 100 > random():
-            chosen_punctuation = choice(punctuation)
+        if punctuation_factor and punctuation_factor / 100 > rng.random():
+            chosen_punctuation = rng.choice(punctuation)
             word = "".join((word, chosen_punctuation))
 
         new_sentence = word[-1] in sentence_ending
@@ -282,6 +288,24 @@ examples:
         action="store_true",
     )
     parser.add_argument(
+        "--ghost",
+        default=ValueFromConfig("ghost"),
+        help="race a ghost cursor moving at your personal best pace",
+        action="store_true",
+    )
+    parser.add_argument(
+        "-d",
+        "--daily",
+        action="store_true",
+        help="daily challenge: the same 25 words for everyone today",
+    )
+    parser.add_argument(
+        "-A",
+        "--achievements",
+        action="store_true",
+        help="print your level, xp and achievements",
+    )
+    parser.add_argument(
         "--punctuation",
         type=str,
         default=ValueFromConfig("punctuation"),
@@ -335,6 +359,11 @@ examples:
 
     args = parser.parse_args()
     config = get_config(args.config)
+
+    if args.achievements:
+        progress = motivation.load_progress(motivation.progress_path(config))
+        print(motivation.render_achievements(progress, color=sys.stdout.isatty()))
+        return 0
 
     if args.highscores:
         highscores = load_highscores(config.get("highscores_datafile"))
@@ -398,13 +427,21 @@ examples:
         return 0
 
     if args.stats:
-        print(
-            render_stats(
-                config.get("summary_datafile"),
-                highscores=load_highscores(config.get("highscores_datafile")),
-                language=config.get("language"),
-            )
+        pages = build_stats_pages(
+            config.get("summary_datafile"),
+            highscores=load_highscores(config.get("highscores_datafile")),
+            language=config.get("language"),
+            progress_path=motivation.progress_path(config),
+            weakspots_path=config.get("weakspots_datafile"),
+            keyboard_layout=config.get("keyboard_layout"),
         )
+
+        if not pages:
+            print("no tests recorded yet")
+        elif sys.stdout.isatty():
+            run_stats_browser(pages)
+        else:
+            print("\n".join("\n".join(lines) for _, lines in pages))
         return 0
 
     if args.settings:
@@ -479,6 +516,10 @@ examples:
     weak_spots = (
         args.weak_spots(config) if callable(args.weak_spots) else args.weak_spots
     )
+    ghost = args.ghost(config) if callable(args.ghost) else args.ghost
+    daily = bool(args.daily)
+    if daily and (quote_length or zen):
+        parser.error("--daily cannot be combined with --quote or --zen")
     if master:
         expert = True
     if read_ahead == "off":
@@ -486,6 +527,7 @@ examples:
 
     config.configmap["blind_mode"] = bool(blind)
     config.configmap["nospace"] = bool(nospace)
+    config.configmap["ghost"] = bool(ghost)
     language = args.language(config) if callable(args.language) else args.language
     language_given = not callable(args.language)
 
@@ -511,6 +553,8 @@ examples:
 
     if zen:
         pass
+    elif daily:
+        words = get_words(language)
     elif quote_length:
         quote_data = get_quotes(language)
     else:
@@ -519,7 +563,7 @@ examples:
     timed = time_limit is not None and time_limit > 0
     if words_given and not time_given:
         timed = False
-    if quote_length:
+    if quote_length or daily:
         timed = False
 
     if timed:
@@ -530,7 +574,7 @@ examples:
         amount = max(25, int(time_limit * 6))
 
     weak_letters = []
-    if weak_spots and words:
+    if weak_spots and words and not daily:
         weak_letters = weakspots.weak_letters(
             weakspots.load(config.get("weakspots_datafile"))
         )
@@ -539,10 +583,23 @@ examples:
 
     session_records = []
 
+    tick = 200 if timed else (100 if ghost else None)
+
     try:
         while True:
             if zen:
                 rbuffer = ""
+            elif daily:
+                rbuffer = generate_text(
+                    words,
+                    25,
+                    0,
+                    0,
+                    False,
+                    punctuation,
+                    sentence_ending,
+                    rng=Random(f"daily-{date.today().isoformat()}-{language}"),
+                )
             elif quote_length:
                 rbuffer = pick_quote(quote_data, quote_length)
             else:
@@ -560,6 +617,8 @@ examples:
                 )
             if zen:
                 mode = "zen"
+            elif daily:
+                mode = "daily"
             elif quote_length:
                 mode = "quote"
             elif timed:
@@ -573,7 +632,7 @@ examples:
                 args.no_cursor,
                 RuntimeConfig(
                     mode=mode,
-                    words=None if (timed or zen or quote_length) else amount,
+                    words=None if (timed or zen or quote_length or daily) else amount,
                     language=language,
                     time=time_limit if timed else None,
                     random_capitalization=random_capitalization,
@@ -588,8 +647,8 @@ examples:
                     zen=zen,
                     quote_length=quote_length,
                 ),
-                tick=200 if timed else None,
-                blocking=not timed,
+                tick=tick,
+                blocking=tick is None,
                 session_records=session_records,
             )
     except SystemExit:

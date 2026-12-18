@@ -6,6 +6,7 @@ from .tui import DOWN, ENTER, ESC, LEFT, RIGHT, UP, read_key
 
 from . import themes
 from .highscores import STANDARD_TIME, STANDARD_WORDS, QUOTE_LENGTHS
+from .motivation import KEYBOARD_LAYOUTS
 
 _ink = "\033[39m"
 
@@ -297,6 +298,13 @@ def _build_rows(state):
             "on_apply": _sync_theme,
         },
         {
+            "label": "Keyboard",
+            "get": lambda: state["keyboard_layout"],
+            "choices": lambda: list(KEYBOARD_LAYOUTS),
+            "format": lambda value: value,
+            "apply": lambda value: state.__setitem__("keyboard_layout", value),
+        },
+        {
             "label": "Language",
             "get": lambda: state["language"],
             "choices": language_choices,
@@ -354,12 +362,16 @@ def _build_rows(state):
             "apply": lambda value: state.__setitem__("read_ahead", value),
         },
         boolean_row("weak_spots", "Weak spots"),
+        boolean_row("ghost", "Ghost PB"),
     ]
 
 
 def _collect_changes(config):
     state = {
         "theme": config.theme_name,
+        "keyboard_layout": config.get("keyboard_layout")
+        if config.get("keyboard_layout") in KEYBOARD_LAYOUTS
+        else "qwerty",
         "language": config.get("language"),
         "mode": "quote"
         if config.get("quote_length")
@@ -376,6 +388,7 @@ def _collect_changes(config):
         if config.get("quote_length") in QUOTE_LENGTHS
         else "medium",
         "weak_spots": bool(config.get("weak_spots")),
+        "ghost": bool(config.get("ghost")),
         "difficulty": "master"
         if config.get("master")
         else ("expert" if config.get("expert") else "normal"),
@@ -393,6 +406,8 @@ def _diff(config, state):
 
     if state["theme"] != config.theme_name:
         changes["theme"] = state["theme"]
+    if state["keyboard_layout"] != config.get("keyboard_layout"):
+        changes["keyboard_layout"] = state["keyboard_layout"]
     if state["language"] != config.get("language"):
         changes["language"] = state["language"]
 
@@ -445,6 +460,8 @@ def _diff(config, state):
 
     if state["weak_spots"] != bool(config.get("weak_spots")):
         changes["weak_spots"] = state["weak_spots"]
+    if state["ghost"] != bool(config.get("ghost")):
+        changes["ghost"] = state["ghost"]
 
     return changes
 

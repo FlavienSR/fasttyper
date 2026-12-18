@@ -364,6 +364,13 @@ def _build_rows(state):
         boolean_row("weak_spots", "Weak spots"),
         boolean_row("weak_words", "Weak words"),
         boolean_row("ghost", "Ghost PB"),
+        {
+            "label": "Cursor",
+            "get": lambda: state["cursor_style"],
+            "choices": lambda: ("default", "block", "underline", "bar"),
+            "format": lambda value: value,
+            "apply": lambda value: state.__setitem__("cursor_style", value),
+        },
     ]
 
 
@@ -391,6 +398,9 @@ def _collect_changes(config):
         "weak_spots": bool(config.get("weak_spots")),
         "weak_words": bool(config.get("weak_words")),
         "ghost": bool(config.get("ghost")),
+        "cursor_style": config.get("cursor_style")
+        if config.get("cursor_style") in ("default", "block", "underline", "bar")
+        else "default",
         "difficulty": "master"
         if config.get("master")
         else ("expert" if config.get("expert") else "normal"),
@@ -464,6 +474,8 @@ def _diff(config, state):
         changes["weak_spots"] = state["weak_spots"]
     if state["weak_words"] != bool(config.get("weak_words")):
         changes["weak_words"] = state["weak_words"]
+    if state["cursor_style"] != config.get("cursor_style"):
+        changes["cursor_style"] = state["cursor_style"]
     if state["ghost"] != bool(config.get("ghost")):
         changes["ghost"] = state["ghost"]
 

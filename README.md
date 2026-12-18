@@ -237,7 +237,7 @@ FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional 
 | `ghost_color` | `240` | color of the ghost bar (between words only) — 240 is a discreet dark grey; adjust to taste |
 | `ghost_replay` | `true` | ghost races your recorded keystroke rhythm instead of a constant pace |
 | `replays_datafile` | `"~/.cache/fasttyper/replays.json"` | keystroke timelines of your record runs, per category |
-| `cursor_style` | `"default"` | terminal caret shape: `block`, `underline` or `bar` (ignored with `no_cursor`) |
+| `cursor_style` | `"default"` | terminal caret shape: `block`, `underline` or `bar` (set it in `fasttyper -S`; ignored with `no_cursor`) |
 | `weakspots_datafile` | `"~/.cache/fasttyper/weakspots.json"` | per-letter weakness stats |
 | `no_cursor` | `false` | hide the cursor |
 | `unclutter_backspace` | `false` | swap backspace handling |

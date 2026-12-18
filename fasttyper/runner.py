@@ -158,11 +158,22 @@ def _colorize_help(text):
         return text
 
     text = re.sub(
-        r"\x1b\[([0-9;]*)m(?=-(?:rc|rp|sm|ra|ws)\b)",
+        r"\x1b\[([0-9;]*)m(?=-(?:rc|rp|sm|ra|ws|ww)\b)",
         lambda match: f"\x1b[{match.group(1).replace('36', '32')}m",
         text,
     )
-    return re.sub(r"(?<![\w-])-(rc|rp|sm|ra|ws)\b", _green, text)
+    return re.sub(r"(?<![\w-])-(rc|rp|sm|ra|ws|ww)\b", _green, text)
+
+
+def _alphabetize_options(parser):
+    for group in parser._action_groups:
+        group._group_actions.sort(
+            key=lambda action: (
+                action.option_strings[-1].lstrip("-").lower()
+                if action.option_strings
+                else ""
+            )
+        )
 
 
 def runner():
@@ -362,6 +373,7 @@ examples:
     )
 
     if "-h" in sys.argv or "--help" in sys.argv:
+        _alphabetize_options(parser)
         help_text = parser.format_help()
         head, separator, tail = help_text.partition("examples:")
         print(_colorize_help(head) + separator + tail, end="")

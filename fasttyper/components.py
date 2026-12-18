@@ -479,7 +479,7 @@ class Summary(BorderedBox):
     Displays summary
     """
 
-    FIREWORK_DURATION = 2.4
+    FIREWORK_DURATION = 3.2
     SPARK_CHARS = "*✦·•+"
 
     def __init__(self, config):
@@ -616,7 +616,7 @@ class Summary(BorderedBox):
                 "x": x,
                 "y": float(self.maxy - 2),
                 "vx": random.uniform(-1.5, 1.5),
-                "vy": -random.uniform(6.0, 9.0),
+                "vy": -random.uniform(13.0, 18.0),
                 "target_y": target_y,
                 "phase": "rocket",
                 "color": random.choice((self.valid_color, 3, 5, 6)),
@@ -647,9 +647,10 @@ class Summary(BorderedBox):
         self.animating = True
 
         self.spawn_timer -= dt
-        while self.spawn_timer <= 0 and elapsed < self.FIREWORK_DURATION - 1.1:
-            self.spawn_timer += 0.26
-            self._spawn_rocket(elapsed)
+        while self.spawn_timer <= 0 and elapsed < self.FIREWORK_DURATION - 1.4:
+            self.spawn_timer += 0.16
+            for _ in range(random.choice((1, 1, 2, 3))):
+                self._spawn_rocket(elapsed)
 
         survivors = []
         for particle in self.particles:
@@ -657,17 +658,17 @@ class Summary(BorderedBox):
             particle["y"] += particle["vy"] * dt
 
             if particle["phase"] == "rocket":
-                particle["vy"] += 4.0 * dt
-                if particle["vy"] >= -0.5 or particle["y"] <= particle["target_y"]:
-                    speed = random.uniform(4.0, 7.0)
-                    for index in range(14):
-                        angle = 2 * math.pi * index / 14 + random.uniform(0, 0.5)
+                particle["vy"] += 6.0 * dt
+                if particle["vy"] >= -1.0 or particle["y"] <= particle["target_y"]:
+                    speed = random.uniform(6.0, 10.0)
+                    for index in range(24):
+                        angle = 2 * math.pi * index / 24 + random.uniform(0, 0.5)
                         self.particles.append(
                             {
                                 "x": particle["x"],
                                 "y": particle["y"],
                                 "vx": math.cos(angle) * speed,
-                                "vy": math.sin(angle) * speed,
+                                "vy": math.sin(angle) * speed * 0.55,
                                 "phase": "spark",
                                 "color": particle["color"],
                                 "born": elapsed,
@@ -676,8 +677,8 @@ class Summary(BorderedBox):
                     continue
                 survivors.append(particle)
             else:
-                particle["vy"] += 9.0 * dt
-                if elapsed - particle["born"] < 1.1:
+                particle["vy"] += 3.5 * dt
+                if elapsed - particle["born"] < 1.5:
                     survivors.append(particle)
         self.particles = survivors
         return True

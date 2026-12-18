@@ -567,7 +567,7 @@ examples:
     timed = time_limit is not None and time_limit > 0
     if words_given and not time_given:
         timed = False
-    if quote_length or daily:
+    if quote_length or daily or zen:
         timed = False
 
     if timed:

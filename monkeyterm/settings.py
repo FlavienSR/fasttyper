@@ -25,7 +25,7 @@ def _is_light(hex_color):
 
 
 def _cached_languages():
-    cache = os.path.join(os.environ.get("HOME", ""), ".cache", "fasttyper")
+    cache = os.path.join(os.environ.get("HOME", ""), ".cache", "monkeyterm")
     try:
         names = os.listdir(cache)
     except OSError:
@@ -146,7 +146,7 @@ def _run_table(rows):
     rendered = False
 
     while True:
-        lines = [f"{_ink}\033[1m ~ FastTyper setup ~ \033[0m", ""]
+        lines = [f"{_ink}\033[1m ~ Monkeyterm setup ~ \033[0m", ""]
 
         for index, row in enumerate(rows):
             label = row["label"]() if callable(row["label"]) else row["label"]

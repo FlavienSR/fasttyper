@@ -304,7 +304,7 @@ def run_stats_browser(pages, color=True):
 
     try:
         while True:
-            lines = ["  " + _bold("~ FastTyper stats ~", True), ""]
+            lines = ["  " + _bold("~ Monkeyterm stats ~", True), ""]
 
             tabs = []
             for index, (name, _) in enumerate(pages):
@@ -460,7 +460,7 @@ def _progression_lines(rows, today, color, progress_path, daily_goal=None):
         if entry:
             daily_line = f"daily challenge: {_green('done', color)} — {entry['wpm']:.1f} wpm"
         else:
-            daily_line = f"daily challenge: {_dim('not done yet', color)} (fasttyper -d)"
+            daily_line = f"daily challenge: {_dim('not done yet', color)} (monkeyterm -d)"
         xp_total = progress.get("xp", 0)
         plain_lines.append(
             f"{_dim('level:', color)} {_bold(f'{level} · {title}', color)} "

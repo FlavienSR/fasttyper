@@ -13,6 +13,19 @@ from curses import wrapper
 import os
 import argparse
 import json
+import shutil
+
+
+def migrate_legacy_dirs():
+    home = os.path.expanduser("~")
+    for legacy, new in (
+        (".config/fasttyper", ".config/monkeyterm"),
+        (".cache/fasttyper", ".cache/monkeyterm"),
+    ):
+        old_path = os.path.join(home, legacy)
+        new_path = os.path.join(home, new)
+        if os.path.isdir(old_path) and not os.path.exists(new_path):
+            shutil.copytree(old_path, new_path)
 
 
 class RuntimeConfig:
@@ -79,6 +92,7 @@ def initialize(
     session_records=None,
 ):
     os.environ.setdefault("ESCDELAY", "25")
+    migrate_legacy_dirs()
 
     if isinstance(config, str):
         config = get_config(config)
@@ -138,7 +152,7 @@ def get_parser(epilog=None, formatter_class=None):
         "--config",
         metavar="FILE",
         help="configuration file",
-        default="~/.config/fasttyper/config.json",
+        default="~/.config/monkeyterm/config.json",
     )
     parser.add_argument(
         "-b",

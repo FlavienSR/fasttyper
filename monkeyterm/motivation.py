@@ -590,7 +590,7 @@ def run_achievements(progress, color=True):
             name, specs = families[selected]
             done = sum(1 for spec in specs if spec["id"] in unlocked)
 
-            title_line = "  ~ FastTyper achievements ~"
+            title_line = "  ~ Monkeyterm achievements ~"
             header_line = f"  {header}"
             tab_line = (
                 f"  ❯ {name} ({done}/{len(specs)} unlocked)"
@@ -598,7 +598,7 @@ def run_achievements(progress, color=True):
             )
             footer = "  ←→ family   1-9 jump   Esc quit"
             if color:
-                title_line = f"  \033[1m~ FastTyper achievements ~\033[0m"
+                title_line = f"  \033[1m~ Monkeyterm achievements ~\033[0m"
                 header_line = f"  \033[90m{header}\033[0m"
                 tab_line = (
                     f"  \033[1;32m❯ {name}\033[0m"

@@ -38,7 +38,7 @@ QUOTE_BANDS = {
 
 def get_words(language):
     home = os.environ.get("HOME", "")
-    sfile = os.path.join(home, ".cache", "fasttyper", language)
+    sfile = os.path.join(home, ".cache", "monkeyterm", language)
     words = None
 
     try:
@@ -52,7 +52,7 @@ def get_words(language):
 
         words = requests.get(source_path).json()["words"]
 
-        p = pathlib.Path(os.path.join(home, ".cache", "fasttyper"))
+        p = pathlib.Path(os.path.join(home, ".cache", "monkeyterm"))
         p.mkdir(parents=True, exist_ok=True)
 
         with open(sfile, "w") as f:
@@ -63,7 +63,7 @@ def get_words(language):
 
 def get_quotes(language):
     home = os.environ.get("HOME", "")
-    sfile = os.path.join(home, ".cache", "fasttyper", f"quotes_{language}")
+    sfile = os.path.join(home, ".cache", "monkeyterm", f"quotes_{language}")
     data = None
 
     try:
@@ -79,7 +79,7 @@ def get_quotes(language):
         if not isinstance(data, dict) or "quotes" not in data:
             raise ValueError(f"no quotes available for language '{language}'")
 
-        p = pathlib.Path(os.path.join(home, ".cache", "fasttyper"))
+        p = pathlib.Path(os.path.join(home, ".cache", "monkeyterm"))
         p.mkdir(parents=True, exist_ok=True)
 
         with open(sfile, "w") as f:
@@ -180,13 +180,13 @@ def runner():
     parser = get_parser(
         epilog="""\
 examples:
-  fasttyper -w 10               10-word test
-  fasttyper -t 30 french        30-second test in french
-  fasttyper -w 25 -rc 50        25 words, half of them capitalized
-  fasttyper -T list             preview the color themes
-  fasttyper -S                  interactive setup wizard
-  fasttyper -H                  highscores ('fasttyper -H misc' shows the misc section)
-  fasttyper -s                  lifetime stats and activity heatmap
+  monkeyterm -w 10               10-word test
+  monkeyterm -t 30 french        30-second test in french
+  monkeyterm -w 25 -rc 50        25 words, half of them capitalized
+  monkeyterm -T list             preview the color themes
+  monkeyterm -S                  interactive setup wizard
+  monkeyterm -H                  highscores ('monkeyterm -H misc' shows the misc section)
+  monkeyterm -s                  lifetime stats and activity heatmap
 """,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

@@ -8,12 +8,10 @@ with open("requirements.txt", "r", encoding="utf-8") as fh:
 
 
 setup(
-    name="fasttyper",
-    version="2.4.2",
-    author="Piotr Domanski",
-    author_email="pi.domanski@gmail.com",
-    maintainer="FlavienSR",
-    url="https://github.com/FlavienSR/fasttyper",
+    name="monkeyterm",
+    version="1.0.0",
+    author="FlavienSR",
+    url="https://github.com/FlavienSR/monkeyterm",
     description="Minimalistic terminal typing test",
     long_description=long_description,
     long_description_content_type="text/markdown",
@@ -27,7 +25,7 @@ setup(
     install_requires=requirements,
     entry_points={
         "console_scripts": [
-            "fasttyper=fasttyper.runner:runner",
+            "monkeyterm=monkeyterm.runner:runner",
         ]
     },
 )

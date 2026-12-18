@@ -409,7 +409,7 @@ def _section_lines(section, entries, limit, color, with_title=True, trends=None)
 
     if hidden:
         lines.append(
-            _dim(f"  + {hidden} more (fasttyper -H <filter> shows all)", color)
+            _dim(f"  + {hidden} more (monkeyterm -H <filter> shows all)", color)
         )
 
     return lines
@@ -488,7 +488,7 @@ def run_leaderboard(highscores, limit=5, language=None, only_misc=False, trends=
         if only_misc:
             print("no misc records yet")
         else:
-            print("no official highscores yet (fasttyper -H misc shows the rest)")
+            print("no official highscores yet (monkeyterm -H misc shows the rest)")
         return
 
     selected = 0
@@ -497,7 +497,7 @@ def run_leaderboard(highscores, limit=5, language=None, only_misc=False, trends=
 
     try:
         while True:
-            lines = ["  " + _bold("~ FastTyper highscores ~", True), ""]
+            lines = ["  " + _bold("~ Monkeyterm highscores ~", True), ""]
 
             name_width = max(len(name) for name, _ in panels)
             for index, (name, entries) in enumerate(panels):

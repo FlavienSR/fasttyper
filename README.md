@@ -16,6 +16,22 @@ FastTyper stays deliberately minimal and adds what matters in practice:
 - interactive setup (`fasttyper -S`): every setting on a single editable screen with a live theme preview, writes your config file
 - optional word hiding (`visible_words`): show only the current word plus 0-3 upcoming words, monkeytype-style
 
+## Installation
+
+Needs Python 3.8+ and a terminal. The simplest way is [pipx](https://pipx.pypa.io) (or [uv](https://docs.astral.sh/uv/)) — it installs the app in its own isolated environment, no venv juggling:
+
+```sh
+pipx install git+https://github.com/FlavienSR/fasttyper.git
+```
+
+To pin a release instead of tracking `main`:
+
+```sh
+pipx install git+https://github.com/FlavienSR/fasttyper.git@v2.4.2
+```
+
+Upgrade with `pipx upgrade fasttyper`, remove with `pipx uninstall fasttyper`. With uv: `uv tool install git+https://github.com/FlavienSR/fasttyper.git`. Plain pip inside a virtualenv works the same way: `pip install git+https://github.com/FlavienSR/fasttyper.git`.
+
 ## Features
 
 - **Word tests** — `fasttyper -w 50 english_1k`, or just `fasttyper french` (language alone works)

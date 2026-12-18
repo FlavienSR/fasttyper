@@ -25,7 +25,7 @@ FastTyper stays deliberately minimal and adds what matters in practice:
 - **Consistency, graph, worst words** — Monkeytype's consistency stat, an ASCII sparkline of your wpm per second, and the slowest words of the test on the end screen
 - **Live PB pacing** — your category record is shown in the stats line while you type
 - **Session summary** — chain tests with `Tab`, and on exit get the session totals (tests, time, average, best)
-- **Activity heatmap** — `fasttyper -s` shows a GitHub-style year grid of your typing activity plus lifetime stats; `best wpm` there is your best **official** highscore (standard `time`/`words` categories), not a one-off from an exotic category
+- **Activity heatmap** — `fasttyper -s` opens a three-page browser: **overview** (GitHub-style year heatmap, lifetime totals, current streak), **progression** (this week vs last week, wpm milestones, progression curve, level & daily challenge) and **keyboard** (your weakest keys drawn on your actual layout); `best wpm` there is your best **official** highscore (standard `time`/`words` categories), not a one-off from an exotic category. Piped output prints every page flat
 - **Honest word score** — the summary counts what you actually typed: `words: 23/25`
 - **Per-category highscores** — one record per mode/duration/language/modifier combination, displayed on the end screen and listable (and filterable) with `fasttyper -H`
 - **CSV stats export** — every finished test appends to `~/.cache/fasttyper/datafile.csv`
@@ -103,7 +103,7 @@ Options:
 -b, --unclutter-backspace      swap backspace / ctrl+backspace handling
 -n, --no-cursor                hide the cursor
 -H, --highscores [FILTER]      interactive leaderboard of the official sections (↑↓ browse, Enter all/top-N, Esc quit); -H misc browses the misc sub-sections; piped or filtered output is a plain table
--s, --stats                    print lifetime stats with an activity heatmap and exit
+-s, --stats                    interactive stats browser: overview, progression, keyboard (↑↓/←→ or 1-3, Esc quit); piped output is plain and full
 -S, --settings                 single-screen setup (↑↓ select, ←→ change, Esc save)
 -T, --theme NAME               color theme ('list' previews them all)
 ```
@@ -219,10 +219,13 @@ FastTyper reads `~/.config/fasttyper/config.json` (JSON dict, all keys optional 
 | `quote_length` | `null` | quote mode by default: `"short"`, `"medium"`, `"long"` or `"thicc"` |
 | `zen` | `false` | zen mode by default: free typing, `Esc` ends the test |
 | `weak_spots` | `false` | bias words towards your slowest, most error-prone letters |
+| `ghost` | `false` | race a ghost cursor moving at your personal best pace (`--ghost`) — a thin bar between words, an underline on letters (letters keep their color) |
+| `ghost_color` | `240` | color of the ghost bar (between words only) — 240 is a discreet dark grey; adjust to taste |
 | `weakspots_datafile` | `"~/.cache/fasttyper/weakspots.json"` | per-letter weakness stats |
 | `no_cursor` | `false` | hide the cursor |
 | `unclutter_backspace` | `false` | swap backspace handling |
 | `theme` | `"default"` | color theme (`fasttyper -T list` previews all 23) — individual colors below override the theme |
+| `keyboard_layout` | `"qwerty"` | layout drawn by the weakest-keys page: `qwerty`, `azerty`, `qwertz`, `colemak` or `dvorak` — set yours in `fasttyper -S` |
 
 Color themes only set display colors; any explicit color key beats the theme. Priority: defaults < theme < user config < CLI.
 

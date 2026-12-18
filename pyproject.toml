@@ -1,3 +1,30 @@
 [build-system]
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "monkeyterm"
+version = "1.0.0"
+description = "Minimalistic terminal typing test"
+readme = "README.md"
+requires-python = ">=3.8"
+authors = [{ name = "FlavienSR" }]
+dependencies = [
+    "readchar",
+    "requests",
+    "windows-curses; sys_platform == 'win32' or sys_platform == 'cygwin'",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+    "Operating System :: OS Independent",
+]
+
+[project.urls]
+Homepage = "https://github.com/FlavienSR/monkeyterm"
+
+[project.scripts]
+monkeyterm = "monkeyterm.runner:runner"
+
+[tool.setuptools]
+packages = ["monkeyterm"]

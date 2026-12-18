@@ -5,7 +5,7 @@ import sys
 from .tui import DOWN, ENTER, ESC, LEFT, RIGHT, UP, read_key
 
 from . import themes
-from .highscores import STANDARD_TIME, STANDARD_WORDS
+from .highscores import STANDARD_TIME, STANDARD_WORDS, QUOTE_LENGTHS
 
 _ink = "\033[39m"
 
@@ -229,15 +229,36 @@ def _build_rows(state):
         return True
 
     def scope_label():
-        return "Duration" if state["mode"] == "time" else "Word count"
+        if state["mode"] == "quote":
+            return "Quote length"
+        if state["mode"] == "time":
+            return "Duration"
+        if state["mode"] == "zen":
+            return "Duration"
+        return "Word count"
 
     def scope_choices():
+        if state["mode"] == "quote":
+            return list(QUOTE_LENGTHS)
+        if state["mode"] == "zen":
+            return [None]
         return list(STANDARD_TIME if state["mode"] == "time" else STANDARD_WORDS)
 
     def scope_format(value):
+        if state["mode"] == "quote":
+            return str(value)
+        if state["mode"] == "zen":
+            return "unlimited"
         return f"{value}s" if state["mode"] == "time" else str(value)
 
     def scope_editor():
+        if state["mode"] == "quote":
+            value = _input_text("Quote length", state["quote_length"] or "medium")
+            if value is not None and value in QUOTE_LENGTHS:
+                state["quote_length"] = value
+            return True
+        if state["mode"] == "zen":
+            return True
         value = _ask_int(
             "Duration in seconds" if state["mode"] == "time" else "Word count",
             state["time"] if state["mode"] == "time" else state["amount"],
@@ -247,6 +268,14 @@ def _build_rows(state):
         if value is not None:
             state["time" if state["mode"] == "time" else "amount"] = value
         return True
+
+    def scope_apply(value):
+        if state["mode"] == "quote":
+            state["quote_length"] = value
+        elif state["mode"] == "zen":
+            pass
+        else:
+            state["time" if state["mode"] == "time" else "amount"] = value
 
     def percent_row(key, label):
         def editor():
@@ -284,18 +313,18 @@ def _build_rows(state):
         {
             "label": "Test mode",
             "get": lambda: state["mode"],
-            "choices": lambda: ["time", "words"],
+            "choices": lambda: ["time", "words", "quote", "zen"],
             "format": lambda value: value,
             "apply": lambda value: state.__setitem__("mode", value),
         },
         {
             "label": scope_label,
-            "get": lambda: state["time"] if state["mode"] == "time" else state["amount"],
+            "get": lambda: state["quote_length"]
+            if state["mode"] == "quote"
+            else (state["time"] if state["mode"] == "time" else state["amount"]),
             "choices": scope_choices,
             "format": scope_format,
-            "apply": lambda value: state.__setitem__(
-                "time" if state["mode"] == "time" else "amount", value
-            ),
+            "apply": scope_apply,
             "editor": scope_editor,
         },
         percent_row("random_capitalization", "Capitalization"),
@@ -330,6 +359,7 @@ def _build_rows(state):
             "format": read_ahead_label,
             "apply": lambda value: state.__setitem__("read_ahead", value),
         },
+        boolean_row("weak_spots", "Weak spots"),
         {
             "label": "Goal",
             "get": lambda: state["goal"],
@@ -345,7 +375,9 @@ def _collect_changes(config):
     state = {
         "theme": config.theme_name,
         "language": config.get("language"),
-        "mode": "time" if config.get("time") is not None else "words",
+        "mode": "quote"
+        if config.get("quote_length")
+        else ("zen" if config.get("zen") else ("time" if config.get("time") is not None else "words")),
         "time": int(config.get("time") or 30),
         "amount": int(config.get("amount") or 25),
         "random_capitalization": int(config.get("random_capitalization") or 0),
@@ -355,6 +387,10 @@ def _collect_changes(config):
         "blind_mode": bool(config.get("blind_mode")),
         "nospace": bool(config.get("nospace")),
         "goal": config.get("goal"),
+        "quote_length": config.get("quote_length")
+        if config.get("quote_length") in QUOTE_LENGTHS
+        else "medium",
+        "weak_spots": bool(config.get("weak_spots")),
         "difficulty": "master"
         if config.get("master")
         else ("expert" if config.get("expert") else "normal"),
@@ -411,6 +447,21 @@ def _diff(config, state):
         else None
     ):
         changes["read_ahead"] = state["read_ahead"]
+
+    if state["mode"] == "quote":
+        if config.get("quote_length") != state["quote_length"]:
+            changes["quote_length"] = state["quote_length"]
+    elif config.get("quote_length") is not None:
+        changes["quote_length"] = None
+
+    if state["mode"] == "zen":
+        if not config.get("zen"):
+            changes["zen"] = True
+    elif config.get("zen"):
+        changes["zen"] = False
+
+    if state["weak_spots"] != bool(config.get("weak_spots")):
+        changes["weak_spots"] = state["weak_spots"]
 
     return changes
 

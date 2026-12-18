@@ -76,6 +76,8 @@ def initialize(
     blocking=True,
     session_records=None,
 ):
+    os.environ.setdefault("ESCDELAY", "25")
+
     if isinstance(config, str):
         config = get_config(config)
 
@@ -90,7 +92,11 @@ def initialize(
 
     buffer = Buffer(rbuffer, text_box, stats)
 
-    listener = Listener(backspace_debug, blocking=blocking)
+    listener = Listener(
+        backspace_debug,
+        blocking=blocking,
+        zen=getattr(runtime_config, "zen", False),
+    )
     application = Application(
         listener, buffer, config, session_records=session_records
     )

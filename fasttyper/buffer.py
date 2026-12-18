@@ -147,6 +147,8 @@ class Buffer:
             self._del_word()
 
         if self.stats.running():
+            if self.zen:
+                self.text_box.fill_lines()
             self.text_box.update_current_word(self.current_word)
 
     def get_word(self, index):

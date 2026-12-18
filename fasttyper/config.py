@@ -54,6 +54,11 @@ class Config:
         "blind_mode": False,
         "nospace": False,
         "goal": None,
+        "zen": False,
+        "quote_length": None,
+        "weak_spots": False,
+        "weakspots_datafile": "~/.cache/fasttyper/weakspots.json",
+        "weak_letters": None,
         "highscores_limit": 5,
     }
 

@@ -2,6 +2,7 @@ import sys
 import readchar
 
 from .highscores import category_key, load_highscores, update_highscore
+from . import weakspots
 
 
 class Application:
@@ -56,17 +57,33 @@ class Application:
             if e.silent:
                 self.silent_exit = True
             if self.running():
-                self.buffer.stats.signal_stop()
+                self.buffer.stats.signal_stop(finished=bool(e.finish))
             return False
+
+    def _record_weakspots(self):
+        path = self.config.get("weakspots_datafile")
+        if not path:
+            return
+
+        letters = weakspots.record_test(self.buffer, self.buffer.stats)
+        if not letters:
+            return
+
+        weakspots.save(path, weakspots.merge(weakspots.load(path), letters))
 
     def summarize(self):
         if self.finished:
             self.failure = self.buffer.failed
+            zen = getattr(self.buffer.stats.runtime_config, "zen", False)
             self.buffer.stats.export_to_datafile(self.config.get("summary_datafile"))
             if self.failure:
                 self.highscore = {"failed": self.failure}
+            elif zen:
+                self.highscore = None
             else:
                 self.highscore = update_highscore(self.config, self.buffer.stats)
+            if not self.failure and not zen:
+                self._record_weakspots()
             self.session_records.append(self.buffer.stats.produce_record(for_csv=True))
             return True
         return False
@@ -77,6 +94,7 @@ class Application:
 
 
 class StoppingSignal(Exception):
-    def __init__(self, *args, silent=False, **kwargs):
+    def __init__(self, *args, silent=False, finish=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.silent = silent
+        self.finish = finish

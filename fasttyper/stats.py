@@ -95,6 +95,9 @@ class Stats:
 
     @property
     def slowest_words(self):
+        if not self.buffer.reference_words:
+            return []
+
         spans = {}
         for seconds, _, _, word_index in self.progress:
             if word_index >= self.buffer.current_word:

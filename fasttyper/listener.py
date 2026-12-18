@@ -23,14 +23,18 @@ class Action(enum.Enum):
 
 
 class Listener:
-    def __init__(self, backspace_debug=False, blocking=True):
+    def __init__(self, backspace_debug=False, blocking=True, zen=False):
         self.backspace_debug = backspace_debug
         self.blocking = blocking
+        self.zen = zen
 
         if os.environ.get("TERM", "") in TERMINALS_WITH_NORMAL_SPACE:
             self.backspace_debug = not self.backspace_debug
 
     def action_for_char(self, key):
+        if self.zen and key == "\x1b":
+            raise StoppingSignal(silent=True, finish=True)
+
         if key == "\t":
             raise StoppingSignal(silent=True)
 
@@ -43,6 +47,9 @@ class Listener:
         return Action.add_char
 
     def action_for_key(self, key):
+        if self.zen and key == 27:
+            raise StoppingSignal(silent=True, finish=True)
+
         if (self.backspace_debug and key == 263) or (
             not self.backspace_debug and key == 127
         ):

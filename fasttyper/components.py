@@ -133,6 +133,9 @@ class BorderWithImprintedStats(BorderedBox):
         goal = self.config.get("goal")
         if goal:
             text += f", goal: {goal}"
+        weak = self.config.get("weak_letters")
+        if weak:
+            text += f", weak: {weak}"
         if len(text) < self.width - 2:
             self.paint_text(
                 self.stats_row,
@@ -194,6 +197,11 @@ class BufferDependentComponent(BorderWithImprintedStats):
     def sep(self):
         return 0 if self.nospace else 1
 
+    def clip(self, word):
+        if self.width and len(word) > self.width:
+            return word[: self.width - 1]
+        return word
+
     def line_len(self, index):
         spaces = self.sep() * max(len(self.lines[index]) - 1, 0)
         return sum([len(w) for w in self.lines[index]]) + spaces
@@ -201,11 +209,14 @@ class BufferDependentComponent(BorderWithImprintedStats):
     def update_cursor(self):
         self.cursor_x = self.current_line
         past_words = self.lines[self.current_line][: self.word_index]
-        self.cursor_y = (
+        cursor_y = (
             sum([len(w) for w in past_words])
             + len(past_words) * self.sep()
             + self.buffer.current_char
         )
+        if self.width:
+            cursor_y = min(cursor_y, self.width - 1)
+        self.cursor_y = cursor_y
 
     def paint_line(self, line_nr):
         self.move(line_nr, 0)
@@ -247,16 +258,15 @@ class BufferDependentComponent(BorderWithImprintedStats):
                     pos += 1
 
     def fill_lines(self):
-        line_nr = self.buffered_lines
-        start_idx = self.last_hidden_word + sum(
-            [len(line) for line in self.lines[:line_nr]]
-        )
+        placed = self.last_hidden_word + sum(len(line) for line in self.lines)
+        line_nr = 0
+        for index in range(self.height - 1, -1, -1):
+            if self.lines[index]:
+                line_nr = index
+                break
 
-        for i in range(start_idx, self.buffer.total_words):
-            word = self.buffer.get_word(i)
-
-            if len(word) > self.width:
-                word = word[: self.width - 1]
+        for i in range(placed, self.buffer.total_words):
+            word = self.clip(self.buffer.get_word(i))
 
             if self.line_len(line_nr) + len(word) + self.sep() > self.width:
                 line_nr += 1
@@ -338,11 +348,11 @@ class BufferDependentComponent(BorderWithImprintedStats):
 
         line = self.lines[self.current_line]
         while len(line) <= self.word_index:
-            line.append(self.buffer.get_word(self.current_word_idx))
+            line.append(self.clip(self.buffer.get_word(self.current_word_idx)))
 
         old_len = len(self.lines[self.current_line][self.word_index])
-        self.lines[self.current_line][self.word_index] = self.buffer.get_word(
-            self.current_word_idx
+        self.lines[self.current_line][self.word_index] = self.clip(
+            self.buffer.get_word(self.current_word_idx)
         )
         new_len = len(self.lines[self.current_line][self.word_index])
 
@@ -358,8 +368,8 @@ class BufferDependentComponent(BorderWithImprintedStats):
 
             self.current_word_idx += 1
 
-            self.lines[self.current_line][self.word_index] = self.buffer.get_word(
-                self.current_word_idx
+            self.lines[self.current_line][self.word_index] = self.clip(
+                self.buffer.get_word(self.current_word_idx)
             )
 
         while word_index < self.current_word_idx:
@@ -371,8 +381,8 @@ class BufferDependentComponent(BorderWithImprintedStats):
 
             self.current_word_idx -= 1
 
-            self.lines[self.current_line][self.word_index] = self.buffer.get_word(
-                self.current_word_idx
+            self.lines[self.current_line][self.word_index] = self.clip(
+                self.buffer.get_word(self.current_word_idx)
             )
 
         while (
@@ -471,10 +481,12 @@ class Summary(BorderedBox):
                 record["goal_text"] = (
                     f"{self.goal} wpm - {max(0.0, self.goal - stats.wpm):.1f} to go"
                 )
+        zen = getattr(stats.runtime_config, "zen", False)
         lines = [
             line.format_map(record)
             for line in self.template
-            if self.goal or "goal_text" not in line
+            if (self.goal or "goal_text" not in line)
+            and not (zen and line.startswith("pb:"))
         ]
         max_l = max((len(l) for l in lines))
 

@@ -19,6 +19,8 @@ def category_key(config, runtime_config):
         key = f"time {int(runtime_config.time)}"
     elif mode == "words":
         key = f"words {runtime_config.words}"
+    elif mode == "quote":
+        return f"quote {getattr(runtime_config, 'quote_length', None) or 'medium'} {runtime_config.language}"
     else:
         return "text"
 
@@ -74,7 +76,7 @@ def row_category_key(row):
     elif mode == "zen":
         return "text"
     elif mode == "quote":
-        return f"quote {(row.get('quote_length') or 'medium').strip()}"
+        return f"quote {(row.get('quote_length') or 'medium').strip()} {row.get('language') or ''}"
     elif mode:
         return mode
     else:
@@ -206,6 +208,7 @@ def highscore_text(result):
 
 STANDARD_TIME = (15, 30, 60, 120)
 STANDARD_WORDS = (10, 25, 50, 100)
+QUOTE_LENGTHS = ("short", "medium", "long", "thicc")
 
 
 def categorize(key, language=None):

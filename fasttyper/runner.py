@@ -1,10 +1,17 @@
 from .cli import initialize, get_parser, RuntimeConfig, get_config, ValueFromConfig
 from . import themes
-from .highscores import load_highscores, render_highscores, run_leaderboard
+from . import weakspots
+from .highscores import (
+    load_highscores,
+    render_highscores,
+    run_leaderboard,
+    QUOTE_LENGTHS,
+)
 from .report import render_session, render_stats, trends_from_datafile
 from .settings import run_setup
-from random import choice, random
+from random import choice, random, choices
 import argparse
+import json
 import os
 import sys
 import re
@@ -14,6 +21,14 @@ import pathlib
 
 
 MONKEYTYPE_WORDS_PATT = "https://raw.githubusercontent.com/Miodec/monkeytype/master/frontend/static/languages/{language}.json"
+MONKEYTYPE_QUOTES_PATT = "https://raw.githubusercontent.com/monkeytypegame/monkeytype/master/frontend/static/quotes/{language}.json"
+
+QUOTE_BANDS = {
+    "short": (0, 100),
+    "medium": (101, 300),
+    "long": (301, 600),
+    "thicc": (601, 9999),
+}
 
 
 def get_words(language):
@@ -41,6 +56,51 @@ def get_words(language):
     return words
 
 
+def get_quotes(language):
+    home = os.environ.get("HOME", "")
+    sfile = os.path.join(home, ".cache", "fasttyper", f"quotes_{language}")
+    data = None
+
+    try:
+        with open(sfile) as f:
+            data = json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        pass
+
+    if data is None:
+        source_path = MONKEYTYPE_QUOTES_PATT.format(language=language)
+        data = requests.get(source_path).json()
+
+        if not isinstance(data, dict) or "quotes" not in data:
+            raise ValueError(f"no quotes available for language '{language}'")
+
+        p = pathlib.Path(os.path.join(home, ".cache", "fasttyper"))
+        p.mkdir(parents=True, exist_ok=True)
+
+        with open(sfile, "w") as f:
+            json.dump(data, f)
+
+    return data
+
+
+def pick_quote(data, length):
+    quotes = data.get("quotes", [])
+    low, high = QUOTE_BANDS[length]
+    candidates = [
+        quote
+        for quote in quotes
+        if low <= quote.get("length", len(quote.get("text", ""))) <= high
+    ]
+
+    if not candidates:
+        candidates = quotes
+
+    if not candidates:
+        raise ValueError("no quotes found")
+
+    return choice(candidates)["text"]
+
+
 def generate_text(
     words,
     amount,
@@ -49,12 +109,16 @@ def generate_text(
     sentence_mode,
     punctuation,
     sentence_ending,
+    weights=None,
 ):
     chosen_words = []
 
     new_sentence = True
     for _ in range(amount):
-        word = choice(words)
+        if weights:
+            word = choices(words, weights=weights)[0]
+        else:
+            word = choice(words)
 
         if sentence_mode and new_sentence:
             word = word.capitalize()
@@ -85,11 +149,11 @@ def _colorize_help(text):
         return text
 
     text = re.sub(
-        r"\x1b\[([0-9;]*)m(?=-(?:rc|rp|sm)\b)",
+        r"\x1b\[([0-9;]*)m(?=-(?:rc|rp|sm|ra|ws)\b)",
         lambda match: f"\x1b[{match.group(1).replace('36', '32')}m",
         text,
     )
-    return re.sub(r"(?<![\w-])-(rc|rp|sm)\b", _green, text)
+    return re.sub(r"(?<![\w-])-(rc|rp|sm|ra|ws)\b", _green, text)
 
 
 def runner():
@@ -199,6 +263,31 @@ examples:
         metavar="WPM",
         help="wpm goal, followed live in the stats line and shown on the summary",
         action="store",
+    )
+    parser.add_argument(
+        "-q",
+        "--quote",
+        nargs="?",
+        const="medium",
+        default=ValueFromConfig("quote_length"),
+        choices=QUOTE_LENGTHS,
+        metavar="LENGTH",
+        help="quote mode: type a random monkeytype quote (short, medium, long or thicc)",
+        action="store",
+    )
+    parser.add_argument(
+        "-z",
+        "--zen",
+        default=ValueFromConfig("zen"),
+        help="zen mode: no text shown, type freely, Esc ends the test",
+        action="store_true",
+    )
+    parser.add_argument(
+        "-ws",
+        "--weak-spots",
+        default=ValueFromConfig("weak_spots"),
+        help="bias words towards your slowest and most error-prone letters",
+        action="store_true",
     )
     parser.add_argument(
         "--punctuation",
@@ -394,6 +483,11 @@ examples:
     blind = args.blind(config) if callable(args.blind) else args.blind
     nospace = args.nospace(config) if callable(args.nospace) else args.nospace
     goal = args.goal(config) if callable(args.goal) else args.goal
+    quote_length = args.quote(config) if callable(args.quote) else args.quote
+    zen = args.zen(config) if callable(args.zen) else args.zen
+    weak_spots = (
+        args.weak_spots(config) if callable(args.weak_spots) else args.weak_spots
+    )
     if master:
         expert = True
     if read_ahead == "off":
@@ -425,10 +519,20 @@ examples:
     time_limit = args.time(config) if callable(args.time) else args.time
     time_given = not callable(args.time)
 
-    words = get_words(language)
+    words = None
+    quote_data = None
+
+    if zen:
+        pass
+    elif quote_length:
+        quote_data = get_quotes(language)
+    else:
+        words = get_words(language)
 
     timed = time_limit is not None and time_limit > 0
     if words_given and not time_given:
+        timed = False
+    if quote_length:
         timed = False
 
     if timed:
@@ -438,27 +542,51 @@ examples:
         )
         amount = max(25, int(time_limit * 6))
 
+    weak_letters = []
+    if weak_spots and words:
+        weak_letters = weakspots.weak_letters(
+            weakspots.load(config.get("weakspots_datafile"))
+        )
+    if weak_letters:
+        config.configmap["weak_letters"] = ",".join(weak_letters)
+
     session_records = []
 
     try:
         while True:
-            rbuffer = generate_text(
-                words,
-                amount,
-                random_capitalization,
-                random_punctuation,
-                sentence_mode,
-                punctuation,
-                sentence_ending,
-            )
+            if zen:
+                rbuffer = ""
+            elif quote_length:
+                rbuffer = pick_quote(quote_data, quote_length)
+            else:
+                rbuffer = generate_text(
+                    words,
+                    amount,
+                    random_capitalization,
+                    random_punctuation,
+                    sentence_mode,
+                    punctuation,
+                    sentence_ending,
+                    weights=weakspots.weights_for(words, weak_letters)
+                    if weak_letters
+                    else None,
+                )
+            if zen:
+                mode = "zen"
+            elif quote_length:
+                mode = "quote"
+            elif timed:
+                mode = RuntimeConfig.TIME
+            else:
+                mode = RuntimeConfig.WORDS
             initialize(
                 config,
                 rbuffer,
                 args.unclutter_backspace,
                 args.no_cursor,
                 RuntimeConfig(
-                    mode=RuntimeConfig.TIME if timed else RuntimeConfig.WORDS,
-                    words=None if timed else amount,
+                    mode=mode,
+                    words=None if (timed or zen or quote_length) else amount,
                     language=language,
                     time=time_limit if timed else None,
                     random_capitalization=random_capitalization,
@@ -470,6 +598,8 @@ examples:
                     master=master,
                     read_ahead=read_ahead,
                     nospace=nospace,
+                    zen=zen,
+                    quote_length=quote_length,
                 ),
                 tick=200 if timed else None,
                 blocking=not timed,
